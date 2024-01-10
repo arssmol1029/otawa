@@ -29,6 +29,11 @@ extern p::id<int> INSTRUCTION_TIME;
 
 extern p::id<bool> BLOCKING_STORE;
 
+class AllMissICacheTime;
+class BlockTime;
+class NoDCacheTime;
+class CatICacheTime;
+
 } }		// otawa::trivial
 
 #endif /* OTAWA_TRIVIAL_FEATURES_H_ */

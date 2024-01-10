@@ -40,10 +40,11 @@ namespace otawa {
 using namespace elm;
 class AbstractFeature;
 class Configuration;
-class WorkSpace;
 class FeatureDependency;
+class Inst;
 class Progress;
 class StatCollector;
+class WorkSpace;
 
 
 // Processor class
@@ -129,6 +130,7 @@ protected:
 	inline bool isCollectingStats(void) const { return flags & IS_COLLECTING; }
 	inline bool isDone() const { return flags & IS_DONE; }
 	inline bool isDumping() const { return flags & IS_DUMPING; }
+	string instInfo(Inst *inst) const;
 
 	// configuration
 	void require(const AbstractFeature& feature);

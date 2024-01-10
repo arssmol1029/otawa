@@ -82,6 +82,12 @@ public:
 	DuplicateIdentifierException(String name);
 };
 
+// DuplicateIdentifierException class
+class StringConversionException: public otawa::Exception {
+public:
+	StringConversionException();
+};
+
 
 inline elm::io::Output& operator<<(elm::io::Output& out, const AbstractIdentifier& id)
 	{ id.print(out); return out; }

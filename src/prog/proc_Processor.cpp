@@ -20,10 +20,13 @@
  */
 
 #include <elm/io/BufferedOutStream.h>
+#include <elm/io/StringOutput.h>
 #include <elm/sys/System.h>
 #include <otawa/proc/Processor.h>
 #include <otawa/proc/Feature.h>
 #include <otawa/proc/Registry.h>
+#include <otawa/prog/Inst.h>
+#include <otawa/prog/Process.h>
 #include <otawa/prog/WorkSpace.h>
 #include <otawa/proc/FeatureDependency.h>
 #include <otawa/proc/Progress.h>
@@ -635,6 +638,21 @@ void Processor::requireDyn(WorkSpace *ws, const PropList& props) {
 void Processor::warn(const String& message) {
 	log << "WARNING: " << name() << ' ' << version()
 		<< ':' << message << io::endl;
+}
+
+
+/**
+ * Provide information to design an instruction for the human user.
+ * @param inst	Instruction to design.
+ * @return		String to design instruction.
+ */
+string Processor::instInfo(Inst *inst) const {
+	StringOutput out;
+	out << inst->address() << ": " << inst;
+	auto r = workspace()->process()->getSourceLine(inst->address());
+	if(r)
+		out << " (" << (*r).fst << ':' << (*r).snd << ')';
+	return out.toString();
 }
 
 

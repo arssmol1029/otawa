@@ -27,7 +27,7 @@ namespace otawa {
 
 /**
  * @defgroup events		Event Management
- * In OTAWA, an event is an internal effecy (usually from the hardware) causing
+ * In OTAWA, an event is an internal effect (usually from the hardware) causing
  * variable execution time. Common events include cache accesses, branch prediction,
  * variable duration instructions, etc).
  * 
@@ -265,9 +265,20 @@ int Event::weight(void) const {
 
 
 /**
- * Add an estimation of the event count at the right of the given constraint.
- * If the event is considered on, the left value must be an overestimation.
- * If the event is considered off, the left value must be an underestimation.
+ * Add an estimation of the event count at the left of the given constraint.
+ *
+ * If the event is considered on, the added value $E$ is an overestimation and
+ * the constraint looks like:
+ *
+ * 		$E >= X_e$
+ *
+ *
+ * If the event is considered off, the added value $E$ is an underestimation and
+ * the constraint looks like:
+ *
+ * 		$E <= X_e$
+ *
+ * With $X_e$ the variable couting the actual number of occurent of event in the WCET.
  *
  * May be overridden to provide specific behavior for the actual event.
  * As a default, do nothing.

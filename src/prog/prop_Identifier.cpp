@@ -314,29 +314,45 @@ void Identifier<String>::scan(PropList& props, VarArg& args) const {
 
 
 // specialization of from_string
-template <> void from_string(const string& str, bool& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanBool(); }
+template <> void from_string(const string& str, bool& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanBool();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, int& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanLong(); }
+template <> void from_string(const string& str, int& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanLong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, unsigned int& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanULong(); }
+template <> void from_string(const string& str, unsigned int& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanULong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, long& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanLong(); }
+template <> void from_string(const string& str, long& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanLong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, unsigned long& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanULong(); }
+template <> void from_string(const string& str, unsigned long& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanULong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, long long& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanLLong(); }
+template <> void from_string(const string& str, long long& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanLLong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, unsigned long long& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanULLong(); }
+template <> void from_string(const string& str, unsigned long long& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanULLong();
+	if(in.failed()) throw StringConversionException();
+}
 
-template <> void from_string(const string& str, double& v)
-	{ io::BlockInStream stream(str); io::Input in(stream); v = in.scanDouble(); }
+template <> void from_string(const string& str, double& v) {
+	io::BlockInStream stream(str); io::Input in(stream); v = in.scanDouble();
+	if(in.failed()) throw StringConversionException();
+}
 
 template <> void from_string(const string& str, string& v)
 	{ v = str; }
@@ -352,11 +368,14 @@ template <> void from_string(const string& str, Address& addr) {
 		io::BlockInStream stream(buf.substring(0, pos));
 		io::Input in(stream);
 		page = in.scanULong();
+		if(in.failed()) throw StringConversionException();
 		buf = buf.substring(pos + 1);
 	}
 	io::BlockInStream stream(str);
 	io::Input in(stream);
 	Address::offset_t off = in.scanULong();
+	if(in.failed()) throw StringConversionException();
+
 	addr = Address(page, off);
 }
 

@@ -242,15 +242,15 @@ private:
 			// Follow the instruction until a branch
 			address_t next;
 			Inst *control = nullptr;
-			bool bundle = false;
+			//bool bundle = false;
 			while(inst && !MARKER(inst)) {
 				if(isVerbose()) {
 					cerr << "process " << inst->address() << " : ";
 					writeBytes(cerr, inst->address(), inst->size());
 					cerr << ": " << inst << io::endl;
 				}
-				if(inst->isBundle())
-					bundle = true;
+				/*if(inst->isBundle())
+					bundle = true;*/
 				if (control && inst->isBundleEnd()) {
 					if(isVerbose())
 						cerr << "branch found" << io::endl;

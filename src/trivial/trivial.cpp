@@ -71,24 +71,24 @@ public:
 
 	BlockTime(p::declare& r = reg): BBProcessor(r), itime(5) { }
 
-	virtual void configure(const PropList& props) {
+	void configure(const PropList& props) override {
 		BBProcessor::configure(props);
 		itime = INSTRUCTION_TIME(props);
 	}
 
 protected:
-	virtual void processBB(WorkSpace *fw, CFG *cfg, Block *bb) {
+	void processBB(WorkSpace *fw, CFG *cfg, Block *bb) override {
 		if(!bb->isBasic())
 			ipet::TIME(bb) = 0;
 		else
 			ipet::TIME(bb) = itime * bb->toBasic()->count();
 	}
 
-	virtual void collectStats(WorkSpace *ws) {
+	void collectStats(WorkSpace *ws) override {
 		record(new ipet::TimeStat(ws));
 	}
 
-	virtual void destroy(WorkSpace *ws, CFG *cfg, Block *b) {
+	void destroyBB(WorkSpace *ws, CFG *cfg, Block *b) override {
 		ipet::TIME(b).remove();
 	}
 
@@ -108,6 +108,8 @@ p::declare BlockTime::reg = p::init("otawa::trivial::BlockTime", Version(1, 0, 0
  *
  * User Analyzes or Features:
  * @li @ref BlockTime
+ *
+ * @ingroup trivial
  */
 p::id<int> INSTRUCTION_TIME("otawa::trivial::INSTRUCTION_TIME", 5);
 

@@ -44,8 +44,20 @@ namespace otawa {
  */
 DuplicateIdentifierException::DuplicateIdentifierException(String name)
 : otawa::Exception(_ << "identifier \"" << name << "\" is already declared") {
-};
+}
 
+
+/**
+ * @class StringConversionException;
+ * Exception raised by AbstractIdentifier::fromString() if the given string
+ * does not match the type of the property.
+ * @ingroup prop
+ */
+
+///
+StringConversionException::StringConversionException()
+: otawa::Exception(_ << "string conversion error") {
+}
 
 ///
 static class Init {
@@ -264,7 +276,7 @@ const Type& AbstractIdentifier::type(void) const {
  * @param str	String to get value from.
  */
 void AbstractIdentifier::fromString(PropList& props, const string& str) const {
-	ASSERTP(0, "fromString() not available for identifier " << name());
+	throw StringConversionException();
 }
 
 
