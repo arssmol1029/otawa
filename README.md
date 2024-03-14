@@ -35,4 +35,4 @@ Basically, **OTAWA** tries to install in your standard file system. To specify a
 
 ## Developer manual
 
-For help in order to develop an extension for OTAWA, refer to [the developer manual](./doc/dev/dev.md).
+For help in order to develop an extension for OTAWA, refer to [http://www.otawa.fr/doc/dev/dev.html](the developer manual).

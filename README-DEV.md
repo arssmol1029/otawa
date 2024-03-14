@@ -303,11 +303,11 @@ A non-exhaustive list of the tags is given below:
 
 
   
-# PARALLEL OTAWA
+# Parallel OTAWA
 
 The development of multi-cores provides an utterly important sources of computation power
 but the price is the adoption of parallel way of programming. Unfortunately, this means
-that an application is split thread running concurrently with the possibility
+that an application is split in threads running concurrently with the possibility
 of synchronization problem leading to the use of time costly synchronization facilities
 that may possibly waste lot of computation power or memory space. In OTAWA, we will follow
 a lock-free approach as much as possible whose principles will be described here.
@@ -315,31 +315,30 @@ a lock-free approach as much as possible whose principles will be described here
 
 ## Principles
 
-The main parallelization problems concerns the property lists that are the main storage
+The main parallelization issues concerns the property lists that are the main storage
 of information for analyzes.
 
 [P0] OTAWA concurrent execution only works on microprocessor ensuring atomic read or write
 of pointers.
 
-[P1] at some time t of the computation, a property list is owned by at most 1 thread.
+[P1] At some time t of the computation, a property list is owned by at most 1 thread.
 
-[P2] only the owner thread can modify the property list (change a property, add a new property
+[P2] Only the owner thread can modify the property list (change a property, add a new property
 or remove a property).
 
-[P3] not-owner threads of a property can visit its property at any time without being
+[P3] Not-owner threads can visit the property list at any time without being
 disturbed by any change to the properties.
 
 [P4] Property list being a data structure too small, its changes must be done in an atomic way.
 
-[P5] Only store of basic types are atomic. Basic types includes bool, pointer, integer o
+[P5] Only store of basic types are atomic. Basic types includes bool, pointer, integer of
  8, 16 and 32-bits integer, float and cstring on 32-bits machines. On 64-bits machine,
- 64-bits integer and double are added to basic types.
+ 64-bits integer and double are also members of basic types.
  
  [P6] Analyzes must adopt these principles to be OTAWA parallel-compliant. If they don't,
- they will be executed in mono-thread way. The code processor will record which analyzes
- are parallel-compliant.
+ they will be executed in mono-thread way.
  
- [P7] Tasks executed on two different thread can not rely on the property for synchronization.
+ [P7] Tasks executed on two different threads can not rely on the property for synchronization.
  If a synchronization is needed (but it is discouraged), the analyzes must provide their own
  way to implement it. As a consequence, order of update of the property list is irrelevant
  to implement an analyzes unless an external synchronization facility is provided.
@@ -376,28 +375,23 @@ but this behavior is compliant with P7.
  	}
 ```
  
- Changing an existing value must be done an atomic way. That is the value in Property must be of type
- T for basic types and T* for non-basic type. Whatever the case, this will be assure atomic change
- of the set value without disturbing an existing reader.
+Changing an existing value must be done an atomic way. That is the value in Property must be of type
+T for basic types and T* for non-basic type. Whatever the case, this will be assure atomic change
+of the set value without disturbing an existing reader.
  
 The deletion is trickier because a reader may be reading the removed property at removal time.
 The main ideas will be (a) to change the pointer of next of the previous property in an atomic way
 and (b) to preserve the removed property until all reader has left the property. This last action
 is maybe the more complex one: when could we be sure that there is no more reader on a particular
-property?
-https://www.efficios.com/pub/rcu/urcu-supp.pdf.
+property and to be able to deleted these nodes?
 
-  * When a synthetic method is used (get, set, remove, add), we now that the traversal will be
-  short in time (less than 1 second for example and we can have a list of delayed properties
-  with a kind of time but the implementation of the list must be lock-free but it may be easy
-  using the atomic write of next field and one list by thread).
-  * Property iterators make things more complex. In parallel analyzes, iterators should be
-  replaced by collector methods that will fill a data structures with properties matching a
-  specific identifier ensuring the read of the property list to be short in time.
-```C++
-  template <class T>
-  	void collect(AbstractIdentifier& id, genstruct::Vector<T>& data);
-```
+Maybe the safest and simplest way to remove delayed deleted nodes is to make them
+at some safe deletion points. The computation of OTAWA being organized along Processor
+to run: inter-processor time could such deletion points. If these deletion points
+are too rough for a specific, we could let an API fire by the processor to
+perform this deletion.
+
+Rrefer to https://www.efficios.com/pub/rcu/urcu-supp.pdf to more details.
 
 
 ## Lock-free Assignment of Tasks
@@ -408,6 +402,9 @@ analysis will distribute the basic block in jobs (at least as many as available 
 the threads pick tasks until all tasks are performed. This may mean that a thread that has ended
 job will pick another one to complete the computation. We will discuss here several ways to implement
 this job-aware lock-free mechanism.
+
+ELM already provides such approach (hiding the underlying thread management) with class
+`JobScheduler`.
 
 
 ## Practical Approach
@@ -470,10 +467,36 @@ It works but `read_lock()` and `read_unlock()` are much more expensive.
 A better way would to let Properties cooperate with higher level code
 processor to find point of deletion.
 
-
 ### References ====
 	* https://en.wikipedia.org/wiki/Non-blocking_algorithm
 	* https://en.wikipedia.org/wiki/Software_transactional_memory
 	* https://en.wikipedia.org/wiki/Read-copy-update
 	* http://www.cl.cam.ac.uk/research/srg/netos/projects/archive/lock-free/
 	* http://kukuruku.co/hub/cpp/lock-free-data-structures-introduction
+
+
+## Migration
+
+A first attempt has been performed to run calculation in parallel and in an
+unexpected and ununderstanble way, it failed. Parallel applications are known
+to be hard to debug. The approach is usually to have an incremental way to
+develop and to fix each small step bug.
+
+With OTAWA, this approach is not feasible because the existing mass of code
+and the fact that the tasks/processors are not easily splitable. So, several
+things may fail to support parallel execution including property lists
+(that should fixed with RCU approach).
+
+Therefore the following tasks and sub-tasks has to be performed, in order,
+until we can be confident with parallel execution in OTAWA.
+
+[ ] Ensure that ELM is mostly compatible with parallel execution. Incompatible
+  classes must be identified and documented (or the reverse) and mechanism
+  that are often use and that hides a state have to be fixed (specially
+  `_` feature that re-use the same StringBuffer).
+
+[ ] RCU of property lists have to be implemented.
+
+[ ] Parallelism have to be tested intra-processor.
+
+[ ] Processor scheduler can now implement parallelism (will it be useful?)

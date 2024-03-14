@@ -14,7 +14,7 @@ else()
 endif()
 
 # get version
-file(READ "VERSION" VERSION)
+#file(READ "VERSION.txt" VERSION)
 if(NOT APPLE)
 	set(ORIGIN $ORIGIN)
 else()
@@ -94,7 +94,7 @@ endif()
 
 
 # looking for version
-file(STRINGS "VERSION" OTAWA_VERSION)
+file(STRINGS "VERSION.txt" OTAWA_VERSION)
 message(STATUS "OTAWA version: ${OTAWA_VERSION}")
 
 

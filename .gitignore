@@ -53,3 +53,6 @@ test/props/test_props
 test/reg/test_reg
 test/steps/
 test/test_MemorySet
+test/sem/test_sem
+
+**/*-otawa

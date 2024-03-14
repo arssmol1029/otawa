@@ -242,16 +242,14 @@ private:
 			// Follow the instruction until a branch
 			address_t next;
 			Inst *control = nullptr;
-			//bool bundle = false;
-			while(inst && !MARKER(inst)) {
+			while(inst != nullptr && !MARKER(inst)) {
 				if(isVerbose()) {
 					cerr << "process " << inst->address() << " : ";
 					writeBytes(cerr, inst->address(), inst->size());
 					cerr << ": " << inst << io::endl;
 				}
-				/*if(inst->isBundle())
-					bundle = true;*/
-				if (control && inst->isBundleEnd()) {
+				if(inst->isControl()) {
+					control = inst;
 					if(isVerbose())
 						cerr << "branch found" << io::endl;
 					break;
@@ -263,7 +261,7 @@ private:
 			// mark the block
 			if(isVerbose())
 				cerr << "end found\n";
-			if(!inst) {
+			if(inst == nullptr) {
 				cerr << "WARNING: unknown instruction at " << next << io::endl;
 				continue;
 			}
@@ -275,8 +273,8 @@ private:
 				continue;
 			}
 
-			// Record target and next
-			if(control->isConditional()) {
+			// push next if required
+			if(control->isConditional() || control->isCall()) {
 				if(isVerbose())
 					cerr << "put(" << inst->topAddress() << ")" << io::endl;
 				Inst *ti = getInst(ws, inst->topAddress(), inst);
@@ -287,6 +285,8 @@ private:
 					todo.put(ti);
 				}
 			}
+
+			// push target if any
 			if(!control->isReturn() && !IS_RETURN(control)) {
 				Inst *target = 0;
 				try {
