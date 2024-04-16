@@ -55,7 +55,7 @@ class Processor: public otawa::Monitor {
 	class Remover: public elm::Cleaner {
 	public:
 		inline Remover(const Ref<T, Identifier<T> >& ref): _ref(ref.props(), ref.id()) { }
-		virtual void clean(void) { _ref.remove(); }
+		virtual void clean() { _ref.remove(); }
 	protected:
 		inline const Ref<T, Identifier<T> >& ref(void) const { return _ref; }
 		Ref<T, Identifier<T> > _ref;
@@ -65,24 +65,24 @@ class Processor: public otawa::Monitor {
 	class Deletor: public Remover<T *> {
 	public:
 		inline Deletor(const Ref<T *, Identifier<T *> >& ref): Remover<T *>(ref) { }
-		virtual void clean(void) { delete Remover<T *>::ref().get(); Remover<T *>::clean(); }
+		virtual void clean() { delete Remover<T *>::ref().get(); Remover<T *>::clean(); }
 	};
 
 public:
 	static Processor& null;
 
 	// Constructors
-	Processor(void);
+	Processor();
 	Processor(AbstractRegistration& registration);
 	Processor(String name, Version version);
 	Processor(String name, Version version, AbstractRegistration& registration);
-	virtual ~Processor(void);
+	virtual ~Processor();
 	static p::declare reg;
 
 	// Accessors
-	inline elm::String name(void) const { return _reg->name(); }
-	inline elm::Version version(void) const { return _reg->version(); }
-	inline AbstractRegistration& registration(void) const { return *_reg; }
+	inline elm::String name() const { return _reg->name(); }
+	inline elm::Version version() const { return _reg->version(); }
+	inline AbstractRegistration& registration() const { return *_reg; }
 	virtual void *interfaceFor(const AbstractFeature& feature);
 
 	// Mutators
@@ -140,8 +140,10 @@ protected:
 
 	// utilities
 	void warn(const String& message);
-	inline WorkSpace *workspace(void) const { return ws; }
-	inline Progress& progress(void) { return *_progress; }
+	void error(const string& message);
+	void fatal(const string& message);
+	inline WorkSpace *workspace() const { return ws; }
+	inline Progress& progress() { return *_progress; }
 	void record(StatCollector *collector);
 	void track(Cleaner *cleaner);
 	template <class T> void track(const Ref<T, const Identifier<T> >& ref)

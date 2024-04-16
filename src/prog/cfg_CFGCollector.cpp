@@ -201,10 +201,10 @@ void CFGCollector::setup(WorkSpace *ws) {
 	for(int i = 0; i < added_funs.count(); i++) {
 		Address addr = ws->process()->program()->findLabel(added_funs[i]);
 		if(addr.isNull())
-			throw ProcessorException(*this, _ << "cannot find label \"" << added_funs[i] << "\"");
+			fatal(_ << "cannot find label \"" << added_funs[i] << "\"");
 		Inst *inst = ws->findInstAt(addr);
 		if(!inst)
-			throw ProcessorException(*this, _ << "symbol \"" << added_funs[i] << "\" is not mapped in memory");
+			error( _ << "symbol \"" << added_funs[i] << "\" is not mapped in memory");
 		builder->maker(inst);
 	}
 
@@ -212,7 +212,7 @@ void CFGCollector::setup(WorkSpace *ws) {
 	for(int i = 0; i < added_cfgs.count(); i++) {
 		Inst *inst = ws->findInstAt(added_cfgs[i]);
 		if(!inst)
-			throw ProcessorException(*this, _ << "address " << added_cfgs[i] << " is out of code segments.");
+			fatal(_ << "address " << added_cfgs[i] << " is out of code segments.");
 		builder->maker(inst);
 	}
 }

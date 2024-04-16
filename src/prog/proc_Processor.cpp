@@ -19,6 +19,7 @@
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include <elm/io/ansi.h>
 #include <elm/io/BufferedOutStream.h>
 #include <elm/io/StringOutput.h>
 #include <elm/sys/System.h>
@@ -636,8 +637,31 @@ void Processor::requireDyn(WorkSpace *ws, const PropList& props) {
  * @param message	Message to display.
  */
 void Processor::warn(const String& message) {
-	log << "WARNING: " << name() << ' ' << version()
-		<< ':' << message << io::endl;
+	log << io::BRIGHT_BLUE << io::BOLD << "WARNING: " << io::PLAIN;
+	if(!logFor(LOG_FUN))
+		log << io::WHITE << name() << ' ' << version() << ": " << io::PLAIN;
+	log << message << io::endl;
+}
+
+
+/**
+ * Display an error.
+ * @param message	Message of the error.
+ */
+void Processor::error(const string& message) {
+	log << io::BRIGHT_RED << io::BOLD << "ERROR: " << io::PLAIN;
+	if(!logFor(LOG_FUN))
+		log << io::WHITE << name() << ' ' << version() << ": " << io::PLAIN;
+	log << message << io::endl;
+}
+
+
+/**
+ * Raise a processor exception.
+ * @param message	Message of the exception.
+ */
+void Processor::fatal(const string& message) {
+	throw ProcessorException(*this, message);
 }
 
 

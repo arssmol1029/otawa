@@ -29,7 +29,7 @@
 #include <otawa/prog/Manager.h>
 #include <otawa/view/features.h>
 
-#include "../../include/otawa/flowfact/FlowFactLoader.h"
+#include <otawa/flowfact/FlowFactLoader.h>
 
 namespace otawa {
 
