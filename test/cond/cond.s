@@ -6,6 +6,14 @@ _start:
 main:
 	mov		R0, R0
 
+	bl		test1
+	bl		test2
+
+	bx		lr
+
+@ unit tests
+test1:
+
 single:
 	@ single condition
 	cmp		R0, #0
@@ -71,4 +79,26 @@ nodupnotaken:
 noduptaken:
 
 end:
+	bx		lr
+
+
+@ fault complex case 1
+test2:
+
+	add		R1, R1, R1
+	cmp		R0, #3
+	beq		test1_end
+
+test1_loop:
+	add		R0, R0, #1
+	cmp		R0, #0
+	moveq	R1, R0
+	add		R1, R1, #1
+	cmp		R1, R0
+	beq		test1_end
+
+	cmp		R2, #0
+	bne		test1_loop
+
+test1_end:
 	bx		lr

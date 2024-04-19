@@ -39,7 +39,7 @@ private:
 	Inst *nop(Inst *i, const Condition& cond = Condition());
 	Inst *guard(Inst *i, const Condition& cond);
 	Inst *cond(Inst *i);
-	void make(Block *bb);
+	void link(Block *bb);
 	bool useful(BasicBlock::InstIter i, const Condition& cond);
 
 	Inst *_nop, *_anop;

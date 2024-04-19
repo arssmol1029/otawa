@@ -412,6 +412,7 @@ void Processor::init(const PropList& props) {
 			try {
 				auto s = p.write();
 				_dump = new io::BufferedOutStream(s, true);
+				flags |= CLOSE_DUMP;
 			}
 			catch(io::IOException& e) {
 				throw ProcessorException(*this, _ << "cannot dump to " << p << ": " << e.message());
