@@ -410,8 +410,7 @@ void Processor::init(const PropList& props) {
 			_dump = &out.stream();
 		else {
 			try {
-				auto s = p.write();
-				_dump = new io::BufferedOutStream(s, true);
+				_dump = p.write();
 				flags |= CLOSE_DUMP;
 			}
 			catch(io::IOException& e) {
