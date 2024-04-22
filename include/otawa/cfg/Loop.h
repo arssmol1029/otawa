@@ -50,6 +50,7 @@ public:
 	inline int depth(void) const { return _d; }
 	bool includes(Loop *il) const;
 	inline bool equals(Loop *l) const { return l == this; }
+	inline bool contains(Block *b) const { return includes(Loop::of(b)); }
 
 	inline const List<Loop *>& subLoops() const { return _c; }
 

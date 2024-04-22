@@ -210,6 +210,13 @@ bool Loop::includes(Loop *il) const {
 }
 
 /**
+ * @fn bool Loop::contains(Block *b) const;
+ * Test if block b is contained in the current loop.
+ * @param b		Block to test for.
+ * @return		True if b is in this loop, false, else.
+ */
+
+/**
  * @fn bool Loop::equals(Loop *l) const;
  * Test if the current loop is equal to the given loop.
  * Notice it's just enough to compare pointer to check equality.
