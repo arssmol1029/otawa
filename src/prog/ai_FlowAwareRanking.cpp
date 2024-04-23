@@ -97,17 +97,15 @@ void FlowAwareRanking::processWorkSpace(WorkSpace *ws) {
 
 		// record new ranking
 		auto v = wl.get();
-        if (logFor(LOG_BB))
-            log << "\tworking on " << v << io::endl;
 		int r = RANK_OF(v);
-		if(logFor(LOG_INST))
-			log << "\trank(" << r << ") for " << v << " (" << v->cfg() << ")\n";
+        if (logFor(LOG_BB))
+            log << "\tworking on " << v << " rank = " << r << io::endl;
 		r++;
 
 		// propagate to subprogram call
 		if(v->isSynth() && v->toSynth()->callee() != nullptr) {
 			auto ev = v->toSynth()->callee()->entry();
-			if(!RANK_OF(ev).exists() || r > RANK_OF(ev)) {
+			if(!RECURSE_BACK(v) && (!RANK_OF(ev).exists() || r > RANK_OF(ev))) {
 				RANK_OF(ev) = r;
 				wl.put(ev);
 				continue;
