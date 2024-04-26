@@ -122,7 +122,7 @@ public:
 
 protected:
 
-	void destroy(WorkSpace *ws) {
+	void destroy(WorkSpace *ws) override {
 		PCG *pcg = PROGRAM_CALL_GRAPH(ws);
 		ASSERT(pcg);
 		for(auto v: *pcg)

@@ -57,7 +57,7 @@ protected:
  * @par Hooks
  * @li @ref BasicBlock
  */
-Identifier<const BitSet *> REVERSE_DOM("otawa::REVERSE_DOM", 0);
+p::id<const BitSet *> REVERSE_DOM("otawa::REVERSE_DOM", 0);
 
 
 /**
@@ -67,7 +67,7 @@ Identifier<const BitSet *> REVERSE_DOM("otawa::REVERSE_DOM", 0);
  * @li @ref BasicBlock
  * @ingroup cfg
  */
-Identifier<bool> LOOP_HEADER("otawa::LOOP_HEADER", false);
+p::id<bool> LOOP_HEADER("otawa::LOOP_HEADER", false);
 
 /**
  * Identifier for marking back edges.
@@ -76,7 +76,7 @@ Identifier<bool> LOOP_HEADER("otawa::LOOP_HEADER", false);
  * @li @ref BasicBlock
  * @ingroup cfg
  */
-Identifier<bool> BACK_EDGE("otawa::BACK_EDGE", false);
+p::id<bool> BACK_EDGE("otawa::BACK_EDGE", false);
 
 
 /**

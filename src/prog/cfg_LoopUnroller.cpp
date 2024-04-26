@@ -82,7 +82,7 @@ p::id<bool> UNROLL_THIS("otawa::UNROLL_THIS", true);
  *
  * @ingroup cfg
  */
-Identifier<Block *> UNROLLED_FROM("otawa::UNROLLED_FROM", 0);
+p::id<Block *> UNROLLED_FROM("otawa::UNROLLED_FROM", 0);
 
 
 /**

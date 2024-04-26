@@ -91,6 +91,6 @@ p::feature CFG_CHECKSUM_FEATURE("otawa::CFG_CHECKSUM_FEATURE", new Maker<CFGChec
  *
  * @ingroup cfg
  */
-Identifier<unsigned long > CHECKSUM("otawa::CHECKSUM", 0);
+p::id<unsigned long > CHECKSUM("otawa::CHECKSUM", 0);
 
 } // otawa

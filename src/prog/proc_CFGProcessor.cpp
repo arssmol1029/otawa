@@ -287,6 +287,9 @@ string CFGProcessor::str(const Address& address) {
  * @return			Address transformed in string.
  */
 string CFGProcessor::str(const Address& base, const Address& address) {
+	StringBuffer buf;
+
+	// display the address part
 	Inst *first;
 	if(base.isNull())
 		first = _cfg->first();
@@ -298,12 +301,24 @@ string CFGProcessor::str(const Address& base, const Address& address) {
 	if(label) {
 		int offset = address.offset() - first->address().offset();
 		if(offset < 0)
-			return _ << label << " - 0x" << io::hex(-offset) << " (" << address << ")";
+			buf << label << " - 0x" << io::hex(-offset);
+		else if(offset > 0)
+			buf << label << " + 0x" << io::hex(offset);
 		else
-			return _ << label << " + 0x" << io::hex(offset) << " (" << address << ")";
+			buf << label;
+		buf << " (" << address << ")";
 	}
 	else
-		return _ << "0x" << address;
+		buf << "0x" << address;
+
+	// display the source line part if any
+	auto proc = workspace()->process();
+	auto line = proc->getSourceLine(address);
+	if(line)
+		buf << " (" << (*line).fst << ':' << (*line).snd << ')';
+
+	// make final string
+	return buf.toString();
 }
 
 

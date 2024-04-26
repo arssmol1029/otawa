@@ -23,6 +23,7 @@
 
 #include <elm/data/FragTable.h>
 #include <otawa/cfg/CFG.h>
+#include <otawa/pcg/features.h>
 #include <otawa/proc/Feature.h>
 #include <otawa/prop/ContextualProperty.h>
 #include <otawa/util/Bag.h>
@@ -120,30 +121,30 @@ extern p::feature REDUCED_LOOPS_FEATURE;
 // UNROLLED_LOOPS_FEATURE
 extern p::id<bool> UNROLL_THIS;
 extern p::feature UNROLLED_LOOPS_FEATURE;
-extern Identifier<Block*> UNROLLED_FROM;
+extern p::id<Block*> UNROLLED_FROM;
 
 // VIRTUALIZED_CFG_FEATURE
-extern Identifier<bool> VIRTUAL_DEFAULT;
-extern Identifier<bool> NO_INLINE;
-extern Identifier<bool> INLINING_POLICY;
+extern p::id<bool> VIRTUAL_DEFAULT;
+extern p::id<bool> NO_INLINE;
+extern p::id<bool> INLINING_POLICY;
 extern p::feature VIRTUALIZED_CFG_FEATURE;
 
 // CFG_CHECKSUM_FEATURE
 extern p::feature CFG_CHECKSUM_FEATURE;
-extern Identifier<unsigned long > CHECKSUM;
+extern p::id<unsigned long > CHECKSUM;
 
 // CHECKED_CFG_FEATURE
 extern p::feature CHECKED_CFG_FEATURE;
 
 // DELAYED_CFG_FEATURE
 extern p::feature DELAYED_CFG_FEATURE;
-extern Identifier<bool> DELAYED_INST;
-extern Identifier<bool> DELAYED_NOP;
+extern p::id<bool> DELAYED_INST;
+extern p::id<bool> DELAYED_NOP;
 
 // LOOP_HEADERS_FEATURE
 extern p::feature LOOP_HEADERS_FEATURE;
-extern Identifier<bool> LOOP_HEADER;
-extern Identifier<bool> BACK_EDGE;
+extern p::id<bool> LOOP_HEADER;
+extern p::id<bool> BACK_EDGE;
 
 // LOOP_INFO_FEATURE
 extern p::id<Block*> ENCLOSING_LOOP_HEADER;

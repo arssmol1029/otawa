@@ -89,6 +89,7 @@ otawa::Address checked_add(otawa::Address a, elm::t::int32 off) {
 %token KW_NOCALL
 %token KW_NOINLINE
 %token KW_PRESERVE
+%token KW_RECURSE
 %token KW_REG
 %token KW_SEQ
 %token KW_TO
@@ -125,6 +126,10 @@ command:
 		}
 |	LOOP full_address '?' opt_in ';'
 		{ loader->onUnknownLoop(*$2); delete $2; path.clear(); }
+|	KW_RECURSE full_address INTEGER opt_in ';'
+		{ loader->onRecurse(*$2, $3, path); delete $2; path.clear(); }
+|	KW_RECURSE full_address '?' opt_in ';'
+		{ loader->onUnknownRecurse(*$2); delete $2; path.clear(); }
 |	CHECKSUM STRING INTEGER ';'
 		{
 			//cout << "checksum = " << io::hex($2) << io::endl;

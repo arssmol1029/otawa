@@ -19,6 +19,7 @@
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include <elm/io/ansi.h>
 #include <elm/option/StringList.h>
 #include <elm/sys/System.h>
 
@@ -30,6 +31,7 @@
 #include <otawa/stats/StatInfo.h>
 #include <otawa/util/BBRatioDisplayer.h>
 #include <otawa/flowfact/FlowFactLoader.h>
+#include <otawa/display/ILPSystemDisplayer.h>
 
 using namespace otawa;
 using namespace elm::option;
@@ -139,6 +141,7 @@ public:
 	params			(ListOption<string>		::Make(*this).cmd("-p")			.cmd("--param").description("parameter passed to the script").argDescription("IDENTIFIER=VALUE")),
 	script			(ValueOption<string>	::Make(*this).cmd("-s")			.cmd("--script").description("script used to compute WCET").argDescription("PATH")),
 	ilp_dump		(SwitchOption			::Make(*this).cmd("-i")			.cmd("--dump-ilp").description("dump ILP system to standard output")),
+	ilp_display		(make_switch().cmd("--display-ilp").help("display ILP as a pretty HTML file")),
 	list			(SwitchOption			::Make(*this).cmd("--list")		.cmd("-l").description("list configuration items")),
 	timed			(SwitchOption			::Make(*this).cmd("--timed")	.cmd("-t").description("display computation")),
 	display_stats	(SwitchOption			::Make(*this).cmd("-S")			.cmd("--display-stats").description("display statistics")),
@@ -195,7 +198,7 @@ protected:
 			script::ONLY_CONFIG(props) = true;
 		if(timed)
 			script::TIME_STAT(props) = true;
-		if(ilp_dump)
+		if(ilp_dump || ilp_display)
 			ipet::EXPLICIT(props) = true;
 		TASK_ENTRY(props) = entry;
 		script::PATH(props) = path;
@@ -227,10 +230,36 @@ protected:
 		if(ilp_dump) {
 			ilp::System *sys = ipet::SYSTEM(workspace());
 			if(sys) {
-				OutStream *out = elm::sys::System::createFile(entry + ".lp");
-				sys->dumpLPSolve(*out);
+				auto fmt = ilp::OUTPUT_FORMAT(props);
+				cerr << "DEBUG: format=" << fmt << io::endl;
+				cstring ext;
+				switch(fmt) {
+					case ilp::DEFAULT:
+						fmt = ilp::LP_SOLVE;
+					case ilp::LP_SOLVE:
+					case ilp::CPLEX:
+						ext = ".lp";
+						break;
+					case ilp::MOSEK:
+						ext = ".mps";
+						break;
+				}
+				auto path = entry + ext;
+				OutStream *out = elm::sys::System::createFile(path);
+				sys->dump(fmt, *out);
 				delete out;
+				cerr << io::BLUE << io::BOLD << "INFO: " << io::PLAIN
+					 << " ILP system dumped to \"" << path << "\"." << io::endl;
 			}
+		}
+
+		// ILP display
+		if(ilp_display) {
+			auto path = entry + ".html";
+			display::ILPSystemDisplayer::PATH(props) = path;
+			this->run(new display::ILPSystemDisplayer());
+				cerr << io::BLUE << io::BOLD << "INFO: " << io::PLAIN
+					 << " ILP system dumped to \"" << path << "\"." << io::endl;
 		}
 
 		// display statistics
@@ -267,7 +296,7 @@ protected:
 private:
 	ListOption<string> params;
 	ValueOption<string> script;
-	SwitchOption ilp_dump;
+	SwitchOption ilp_dump, ilp_display;
 	SwitchOption list;
 	SwitchOption timed;
 	SwitchOption display_stats;

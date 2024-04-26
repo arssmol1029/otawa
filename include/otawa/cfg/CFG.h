@@ -303,7 +303,7 @@ inline Block::SuccCollection SUCCS(const Block *b) { return b->succs(); }
 inline Block::PredCollection PREDS(const Block *b) { return b->preds(); }
 
 // back access
-extern Identifier<bool> BACK_EDGE;
+extern p::id<bool> BACK_EDGE;
 class BackIter: public Block::EdgeIter {
 public:
 	inline BackIter(void) { }

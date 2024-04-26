@@ -8,5 +8,6 @@ set(owcet_SOURCES
 add_executable(owcet ${owcet_SOURCES})
 
 target_link_libraries(owcet otawa ${LIBELM})
+target_link_libraries(owcet display)
 
 install(TARGETS owcet DESTINATION bin)

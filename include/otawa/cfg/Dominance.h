@@ -60,7 +60,7 @@ private:
 };
 
 // Features
-extern Identifier<const dfa::BitSet *> REVERSE_DOM;
+extern p::id<const dfa::BitSet *> REVERSE_DOM;
 
 } // otawa
 

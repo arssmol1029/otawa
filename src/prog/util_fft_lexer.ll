@@ -88,6 +88,7 @@ SYM [?;,+-/:@=\[\]()]
 "preserve"		return KW_PRESERVE;
 "no"			return KW_NO;
 "noreturn"		return NORETURN;
+"recurse"		return KW_RECURSE;
 "register"		return KW_REG;
 "return"		return RETURN;
 "seq"			return KW_SEQ;

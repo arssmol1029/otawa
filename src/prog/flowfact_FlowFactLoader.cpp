@@ -65,16 +65,16 @@ extern int fft_line;
  * @li @ref IGNORE_CONTROL
  * @li @ref IGNORE_ENTRY
  * @li @ref IGNORE_SEQ
+ * @li @ref INLINING_POLICY
  * @li @ref IS_RETURN
  * @li @ref MAX_ITERATION
  * @li @ref MIN_ITERATION
  * @li @ref NO_CALL
- * @li @ref NO_RETURN
- * @li @ref TOTAL_ITERATION
- * @li @ref PRESERVED
  * @li @ref NO_INLINE
- * @li @ref INLINING_POLICY
- * @li @ref ACCESS_RANGE
+ * @li @ref NO_RETURN
+ * @li @ref PRESERVED
+ * @li @ref RECURSE_BOUND
+ * @li @ref TOTAL_ITERATION
  */
 
 /**
@@ -186,13 +186,16 @@ extern int fft_line;
  * When virtualizing the located function, default policy will be set to false.
  *
  * @code
- * <function LOCATION>
+ * <function LOCATION rec-bound="INT"?>
  * 	CONTENT
  * </function>
  * @endcode
  * This flow fact informs that the CONTENT elements are applied to the
  * located function. This element is mainly used to build function call
- * contextual flow fact.
+ * contextual flow fact. In addition, it accepts attribute rec-bound to
+ * give a bound wether this function is the entry of a recursive nest.
+ * This bound is the maximum number of times a recursive call is performed
+ * to this function each time the recursive nest is started.
  *
  * @code
  * <loop LOCATION maxcount="INTEGER" totalcount="INTEGER"/>
@@ -551,7 +554,7 @@ extern int fft_line;
  * @author H. Cassé <casse@irit.fr>
  */
 
-p::declare FlowFactLoader::reg = p::init("otawa::FlowFactLoader", Version(1, 4, 0))
+p::declare FlowFactLoader::reg = p::init("otawa::FlowFactLoader", Version(1, 5, 0))
 	.maker<FlowFactLoader>()
 	.require(dfa::INITIAL_STATE_FEATURE)
 	.provide(FLOW_FACTS_FEATURE)
@@ -797,6 +800,27 @@ void FlowFactLoader::onLoop(address_t addr, int count, int total, int min, const
 			log << "\t" << path << "(MIN_ITERATION," << inst->address() << ") = " << min << io::endl;
 	}
 
+}
+
+
+/**
+ * Set the bound for recursivity calls.
+ * @param addr		Address of the function.
+ * @param bound		Bound of recursivity calls for each recursivity nest startup.
+ * @param path		Current contextual path.
+ */
+void FlowFactLoader::onRecurse(address_t addr, int bound, const ContextualPath& path) {
+	if(addr.isNull())
+		return;
+	// find the instruction
+	Inst *inst = _fw->process()->findInstAt(addr);
+	if(!inst)
+		onError(_ << "unmarked recursivity bound because instruction at " << addr << " not found");
+	if(bound >= 0) {
+		path.ref(RECURSE_BOUND, inst) = bound;
+		if(logFor(LOG_BB))
+			log << "\t" << path << "(RECURSE_BOUND," << inst->address() << ") = " << bound << io::endl;
+	}
 }
 
 
@@ -1219,6 +1243,16 @@ void FlowFactLoader::onMultiCall(Address control, const Vector<Address>& targets
  */
 void FlowFactLoader::onUnknownLoop(Address addr) {
 	onError(_ << "no bound for loop at " << addr);
+}
+
+
+/**
+ * This method is called each the production "recurse ADDRESS ?" is found.
+ * It usually emit an error.
+ * @param addr	Address of the function entry
+ */
+void FlowFactLoader::onUnknownRecurse(Address addr) {
+	onError(_ << "no recursivity bound for function at " << addr);
 }
 
 
@@ -1779,9 +1813,23 @@ void FlowFactLoader::scanXFun(xom::Element *element, ContextualPath& path) {
 	if(!inst)
 		throw ProcessorException(*this,
 			_ << " no instruction at  " << addr << " from " << xline(element));
+
+	// recursivity support
+	auto rec = element->getAttributeValue("rec-bound");
+	if(rec) {
+		int bound;
+		StringInput str(*rec);
+		str >> bound;
+		if(str.failed() || !str.ended())
+			error(_ << "bad rec-bound at " << xline(element));
+		else
+			onRecurse(addr, bound, path);
+	}
+
+	// push the context
 	path.push(ContextualStep::FUNCTION, addr);
 	
-	
+	// infeasible path support
 	int nb =containsNotALL	 (element);
 	if (nb>0) {
 		if (!intoConflictPath) {
@@ -2312,7 +2360,7 @@ MemArea FlowFactLoader::addressOf(const string& file, int line) {
  * Several properties with this identifier may be passed.
  * @ingroup ff
  */
-Identifier<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
+p::id<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
 
 
 /**
@@ -2321,7 +2369,7 @@ Identifier<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
  * Several properties with this identifier may be passed.
  * @ingroup ff
  */
-Identifier<xom::Element *> FLOW_FACTS_NODES("otawa::FLOW_FACTS_NODES");
+p::id<xom::Element *> FLOW_FACTS_NODES("otawa::FLOW_FACTS_NODES");
 
 
 /**
@@ -2358,7 +2406,7 @@ p::feature MKFF_PRESERVATION_FEATURE("otawa::MKFF_PRESERVATION_FEATURE", new Mak
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<bool> IS_RETURN("otawa::IS_RETURN", false);
+p::id<bool> IS_RETURN("otawa::IS_RETURN", false);
 
 
 /**
@@ -2369,7 +2417,7 @@ Identifier<bool> IS_RETURN("otawa::IS_RETURN", false);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
+p::id<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
 
 
 /**
@@ -2380,7 +2428,7 @@ Identifier<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<bool> NO_RETURN("otawa::NO_RETURN", false);
+p::id<bool> NO_RETURN("otawa::NO_RETURN", false);
 
 
 /**
@@ -2391,7 +2439,7 @@ Identifier<bool> NO_RETURN("otawa::NO_RETURN", false);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
+p::id<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
 
 
 /**
@@ -2401,8 +2449,8 @@ Identifier<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<dfa::State*> PROVIDED_STATE("otawa::PROVIDED_STATE", 0);
-Identifier<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
+p::id<dfa::State*> PROVIDED_STATE("otawa::PROVIDED_STATE", 0);
+p::id<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
 
 
 /**
@@ -2410,7 +2458,7 @@ Identifier<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
  * fail is available.
  * @ingroup ff
  */
-Identifier<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
+p::id<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
 
 
 /**
@@ -2421,7 +2469,7 @@ Identifier<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> NO_CALL("otawa::NO_CALL", false);
+p::id<bool> NO_CALL("otawa::NO_CALL", false);
 
 
 /**
@@ -2432,7 +2480,7 @@ Identifier<bool> NO_CALL("otawa::NO_CALL", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
+p::id<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
 
 
 /**
@@ -2443,7 +2491,7 @@ Identifier<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
+p::id<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
 
 
 /**
@@ -2456,7 +2504,7 @@ Identifier<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
+p::id<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
 
 
 /**
@@ -2464,12 +2512,12 @@ Identifier<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
  * computation cannot computed. There is one property
  * with this identifier for each called target.
  * @par Features
- * @li @ref FLOW_fACTS_FEATURE
+ * @li @ref FLOW_FACTS_FEATURE
  * @par Hooks
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
+p::id<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
 
 
 /**
@@ -2481,7 +2529,7 @@ Identifier<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> PRESERVED("otawa::PRESERVED", false);
+p::id<bool> PRESERVED("otawa::PRESERVED", false);
 
 
 /**
@@ -2489,12 +2537,27 @@ Identifier<bool> PRESERVED("otawa::PRESERVED", false);
  * number of iterations.
  *
  * @par Features
- * @li @ref MKFF_PRESERVATION_FEATURE
+ * @li @ref FLOW_FACTS_FEATURE
  * @par Hooks
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
+p::id<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
+
+
+/**
+ * Put on the CFG that is the entry of a loop nest, it defines a bound
+ * on the number of times this function is called recursively.
+ *
+ * @par Features
+ * @li @ref FLOW_FACTS_FEATURE
+ *
+ * @par Hooks
+ * @li @ref CFG
+ * @li @ref Inst
+ * @ingroup ff
+ */
+p::id<int> RECURSE_BOUND("otawa::RECURSE_BOUND", -1);
 
 
 /**
@@ -2507,7 +2570,7 @@ Identifier<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
+p::id<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
 
 
 /**
@@ -2522,7 +2585,7 @@ Identifier<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
  * @li @ref Symbol
  * @ingroup ff
  */
-Identifier<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
+p::id<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
 
 
 /**
@@ -2536,7 +2599,8 @@ Identifier<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
+p::id<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
+
 /**
  * Put on an infeasable path begining and end mark
  * 

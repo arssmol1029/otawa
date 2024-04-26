@@ -69,6 +69,7 @@ protected:
 	virtual void onCheckSum(const String& name, t::uint32 sum);
 	virtual void onLibrary(void);
 	virtual void onLoop(address_t addr, int count, int total, int min, const ContextualPath& path);
+	virtual void onRecurse(address_t addr, int bound, const ContextualPath& path);
 	virtual void onReturn(address_t addr);
 	virtual void onNoReturn(address_t addr);
 	virtual void onNoReturn(String name);
@@ -87,6 +88,7 @@ protected:
 	virtual void onForceCall(Address address);
 
 	virtual void onUnknownLoop(Address addr);
+	virtual void onUnknownRecurse(Address addr);
 	virtual void onUnknownMultiBranch(Address control);
 	virtual void onUnknownMultiCall(Address control);
 
