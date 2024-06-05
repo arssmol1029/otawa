@@ -165,7 +165,7 @@ BHT::~BHT(void) {
 
 /**
  * Compute the actual default prediction. PREDICT_TAKEN and PREDICT_NOT_TAKEN
- * default branch are returned as is. PREDICT_DIRECT uses the arguments to
+ * default branch are returned as is. PREDICT_DIRECT or PREDICT_BTFN uses the arguments to
  * determine the default branch direction:
  * @li branch address >= target address (maybe a loop) -- predicted taken.
  * @li branch address < target address -- predicted not-taken.
@@ -227,6 +227,43 @@ Identifier<xom::Element *> BHT_ELEMENT("otawa::hard::BHT_ELEMENT", 0);
  * @ingroup hard
  */
 Identifier<elm::sys::Path> BHT_PATH("otawa::hard::BHT_PATH");
+
+/**
+ * @typedef predict_t;
+ * Enumeration describing the default prediction.
+ * * @ref PREDICT_NONE
+ * * @ref PREDICT_TAKEN
+ * * @ref PREDICT_NOT_TAKEN
+ * * @ref PREDICT_DIRECT
+ * * @ref PREDICT_UNKNOWN
+ * @ingroup hard
+ *
+ * @var predict_t::PREDICT_NONE
+ * Null value for branch prediction.
+ * @ingroup hard
+ *
+ * @var predict_t::PREDICT_TAKEN
+ * Prediction is by default taken.
+ * @ingroup hard
+ *
+ * @var predict_t::PREDICT_NOT_TAKEN
+ * Prediction is by default not taken.
+ * @ingroup hard
+ *
+ * @var predict_t::PREDICT_BTFN
+ * Predict according to the branch direction: forward predicted not taken,
+ * backward predicted taken according to address of branch instruction and
+ * target instruction.
+ * @ingroup hard
+ *
+ * @var predict_t::PREDICT_DIRECT
+ * Old name of @ref PREDICT_BTFN.
+ * @deprecated
+ *
+ * @var predict_t::PREDICT_UNKNOWN
+ * Prediction unknown (less precise value).
+ * @ingroup hard
+ */
 
 } } // otawa::hard
 

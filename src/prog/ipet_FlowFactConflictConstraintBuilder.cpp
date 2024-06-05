@@ -82,6 +82,7 @@ FlowFactConflictConstraintBuilder::FlowFactConflictConstraintBuilder(p::declare&
 /**
  */
 void FlowFactConflictConstraintBuilder::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	system = SYSTEM(ws);
 	ASSERT(system);
 }

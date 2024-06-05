@@ -195,6 +195,7 @@ p::declare CFGCollector::reg = p::init("otawa::CFGCollector", Version(2, 2, 0))
 /**
  */
 void CFGCollector::setup(WorkSpace *ws) {
+	CFGProvider::setup(ws);
 	added_cfgs[0] = TASK_INFO_FEATURE.get(ws)->entryInst()->address();
 
 	// find address of label

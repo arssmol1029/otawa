@@ -59,6 +59,7 @@ protected:
 	}
 
 	void setup(WorkSpace *ws) {
+		CFGProcessor::setup(ws);
 		d.setup(ws);
 	}
 

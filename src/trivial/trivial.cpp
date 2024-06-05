@@ -209,6 +209,7 @@ public:
 protected:
 
 	virtual void setup(WorkSpace *ws) {
+		BBProcessor::setup(ws);
 		sys = model(ipet::SYSTEM(ws));
 		ASSERT(sys);
 		mem = hard::MEMORY_FEATURE.get(ws);
@@ -286,6 +287,7 @@ public:
 protected:
 
 	virtual void setup(WorkSpace *ws) {
+		BBProcessor::setup(ws);
 		cache = hard::CACHE_CONFIGURATION_FEATURE.get(ws)->instCache();
 		if(!cache)
 			throw ProcessorException(*this, "no instruction cache here!");

@@ -41,6 +41,7 @@ MultipleDotDisplayer::MultipleDotDisplayer(void): Displayer("MultipleDotDisplaye
 /**
  */
 void MultipleDotDisplayer::setup(WorkSpace *ws) {
+	Displayer::setup(ws);
 
 	// determine directory
 	if(out)

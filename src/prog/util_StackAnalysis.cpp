@@ -1104,6 +1104,7 @@ public:
 
 protected:
 	virtual void setup(WorkSpace *ws) {
+		BBProcessor::setup(ws);
 		ss.all = 0;
 		ss.abs = 0;
 		ss.sprel = 0;

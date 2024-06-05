@@ -92,21 +92,26 @@ CFGProcessor::CFGProcessor(cstring name, const Version& version, AbstractRegistr
 }
 
 
+///
+void CFGProcessor::setup(WorkSpace *ws) {
+	Processor::setup(ws);
+	_coll = COLLECTED_CFG_FEATURE.get(ws);
+	ASSERT(_coll);
+}
+
 
 /**
  */
 void CFGProcessor::processWorkSpace(WorkSpace *ws) {
-
-	// Get the CFG collection
-	_coll = INVOLVED_CFGS(ws);
-	ASSERT(_coll);
-
-	// Visit CFG
 	processAll(ws);
+}
 
-	// Record stats
+
+///
+void CFGProcessor::cleanup(otawa::WorkSpace *ws) {
 	if(recordsStats())
 		PROCESSED_CFG(stats) = _coll->count();
+	Processor::cleanup(ws);
 }
 
 

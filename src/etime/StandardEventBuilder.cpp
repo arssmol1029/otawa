@@ -531,6 +531,7 @@ void StandardEventBuilder::cleanup(WorkSpace *ws) {
 /**
  */
 void StandardEventBuilder::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 
 	// look for memory
 	mem = hard::MEMORY_FEATURE.get(ws);

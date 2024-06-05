@@ -255,6 +255,7 @@ bool FlowFactLoader::transfer(Inst *source, Block *bb, const ContextualPath& pat
 /**
  */
 void FlowFactLoader::setup(WorkSpace *ws) {
+	ContextualProcessor::setup(ws);
 	lines_available = ws->isProvided(SOURCE_LINE_FEATURE);
 	total_loop = 0;
 	found_loop = 0;

@@ -11,6 +11,9 @@ of:
 
 # To Do
 
+[ ] Instead of returning void *, creates a class FeatureInterface of interfaced features.
+	(populated with different information function like processor() or feature()).
+
 
 # Testing
 

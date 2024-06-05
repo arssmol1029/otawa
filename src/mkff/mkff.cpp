@@ -610,6 +610,7 @@ public:
 
 protected:
 	void setup(WorkSpace *ws) override {
+		CFGProcessor::setup(ws);
 		has_debug = ws->isProvided(otawa::SOURCE_LINE_FEATURE);
 	}
 
@@ -1528,6 +1529,7 @@ p::declare ControlOutput::reg = p::init("ControlOutput", Version(1, 2, 0))
 /**
  */
 void ControlOutput::setup(WorkSpace *ws) {
+	CFGProcessor::setup(ws);
 	one = false;
 }
 

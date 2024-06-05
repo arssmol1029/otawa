@@ -70,6 +70,7 @@ void BBTimeSimulator::processBB(WorkSpace *fw, CFG *cfg, Block *b) {
 /**
  */
 void BBTimeSimulator::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	sim::Simulator *simulator = ws->process()->simulator();
 	if(!simulator)
 		throw ProcessorException(*this, "no simulator available");

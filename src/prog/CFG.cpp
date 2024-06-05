@@ -410,6 +410,7 @@ io::Output& operator<<(io::Output& out, Block *block) {
 			out << bb->address();
 		}
 		else {
+			out << "call ";
 			SynthBlock *sb = *block;
 			if(sb->callee())
 				out << sb->callee();

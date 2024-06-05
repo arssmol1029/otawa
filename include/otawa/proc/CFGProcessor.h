@@ -45,7 +45,9 @@ public:
 
 protected:
 	void configure(const PropList& props) override;
+	void setup(WorkSpace *ws) override;
 	void processWorkSpace(WorkSpace *ws) override;
+	void cleanup(otawa::WorkSpace *ws) override;
 	void destroy(WorkSpace *ws) override;
 	void dump(WorkSpace *ws, Output& out) override;
 

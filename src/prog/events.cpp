@@ -62,6 +62,7 @@ namespace otawa {
 /**
  * @var Event::kind_t Event::MEM
  * Event arising on the stage performing access to memory for data.
+ * The instruction is the target of the branch.
  */
 
 /**
@@ -74,7 +75,6 @@ namespace otawa {
  * Event arising on a particular stage / functional unit
  * provided by Event::unit().
  */
-
 
 /**
  * @enum Event::occurence_t

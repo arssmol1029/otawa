@@ -40,9 +40,9 @@ typedef enum predict_t {
 	PREDICT_TAKEN = 1,
 	PREDICT_NOT_TAKEN = 2,
 	PREDICT_DIRECT = 3,
+	PREDICT_BTFN = 3,
 	PREDICT_UNKNOWN = 4
 } predict_t;
-
 
 // BHT class
 class BHT: public PureCache {

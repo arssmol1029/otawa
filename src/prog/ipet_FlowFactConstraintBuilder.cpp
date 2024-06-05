@@ -78,6 +78,7 @@ FlowFactConstraintBuilder::FlowFactConstraintBuilder(p::declare& r)
 /**
  */
 void FlowFactConstraintBuilder::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	system = SYSTEM(ws);
 	ASSERT(system);
 }

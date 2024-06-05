@@ -62,6 +62,7 @@ public:
 	inline bool logFor(log_level_t tested) const { return tested <= log_level; }
 	inline log_level_t logLevel(void) const { return log_level; }
 	void configure(const PropList& props, string name = "");
+	void setLogLevel(log_level_t level) { log_level = level; }
 
 protected:
 	void setWorkspace(WorkSpace *workspace);

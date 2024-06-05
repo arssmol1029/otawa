@@ -147,7 +147,7 @@ private:
 	List<Loop *> _c;
 };
 
-io::Output& operator<<(io::Output& out, const Loop *l);
+io::Output& operator<<(io::Output& out, Loop *l);
 
 }	// otawa
 

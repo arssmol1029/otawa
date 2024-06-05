@@ -88,6 +88,7 @@ protected:
 
 
 void VarAssignment::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	sys = SYSTEM(ws);
 }
 

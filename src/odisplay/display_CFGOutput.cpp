@@ -302,6 +302,7 @@ void CFGOutput::configure(const PropList &props) {
 /**
  */
 void CFGOutput::setup(WorkSpace *ws) {
+	CFGProcessor::setup(ws);
 
 	// TODO Improve it. Remove the full directory before re-creating it!
 

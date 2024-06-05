@@ -370,12 +370,13 @@ void EdgeTimeBuilder::configure(const PropList& props) {
 /**
  */
 void EdgeTimeBuilder::setup(WorkSpace *ws) {
+	GraphBBTime<EdgeTimeGraph>::setup(ws);
 	sys = ipet::SYSTEM(ws);
 
 }
 
 
-/**
+/**^
  */
 void EdgeTimeBuilder::cleanup(WorkSpace *ws) {
 	for(HashMap<Event *, EventCollector *>::Iter coll(colls); coll(); coll++) {

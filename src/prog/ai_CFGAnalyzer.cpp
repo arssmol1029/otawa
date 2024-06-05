@@ -316,7 +316,6 @@ void CFGAnalyzer::process() {
 		states[i] = bot;
 
 	// prepare the queue
-	//ListQueue<Block *> todo;
 	Queue todo(cfgs);
 	todo.put(cfgs->entry()->entry());
 	while(todo) {
@@ -330,10 +329,15 @@ void CFGAnalyzer::process() {
 		// synthetic block
 		if(v->isSynth()) {
 			auto c = v->toSynth();
-			if(c->callee() == nullptr)
+			if(c->callee() == nullptr) {
+				if(verbose)
+					mon.log << "\t\tcall to unknown reverting to T\n";
 				is = top;
+			}
 			else {
 				todo.put(c->callee()->entry());
+				if(verbose)
+					mon.log << "\t\tputting " << c->callee()->entry() << io::endl;
 				continue;
 			}
 		}
@@ -346,7 +350,19 @@ void CFGAnalyzer::process() {
 				is = bot;
 				for(auto c: v->cfg()->callers())
 					for(auto e: c->inEdges()) {
+						if(verbose) {
+							mon.log << "\t\tbefore " << e << ": ";
+							dom.print(states[e->source()->id()], mon.log);
+							mon.log << io::endl;
+							if(verbose_inst)
+								dom.printCode(e, mon.log);
+						}
 						es = dom.update(e, states[e->source()->id()]);	// let the domain to account for calls
+						if(verbose) {
+							mon.log << "\t\tafter " << e << ": ";
+							dom.print(es, mon.log);
+							mon.log << io::endl;
+						}
 						is = dom.join(is, es, e);
 					}
 			}

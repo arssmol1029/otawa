@@ -63,7 +63,8 @@ LoopManager::~LoopManager() {
  */
 
 /**
- * Get the loop containing the given block.
+ * Get the loop containing the given block. If b is a loop header, returns
+ * the loop headed by b itself. Otherwise returns the deepest loop containing b.
  * @param b		Block to get the loop for.
  */
 Loop *Loop::of(Block *b) {
@@ -283,7 +284,7 @@ void Loop::BlockIter::next(void) {
 
 /**
  */
-io::Output& operator<<(io::Output& out, const Loop *l) {
+io::Output& operator<<(io::Output& out, Loop *l) {
 	if(!l->header())
 		out << "top";
 	else

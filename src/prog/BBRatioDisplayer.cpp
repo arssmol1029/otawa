@@ -84,6 +84,7 @@ void BBRatioDisplayer::configure(const PropList& props) {
 /**
  */
 void BBRatioDisplayer::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 
 	// source available ?
 	if(ws->isProvided(SOURCE_LINE_FEATURE))
