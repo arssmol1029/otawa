@@ -8,6 +8,7 @@ main:
 
 	bl		test1
 	bl		test2
+	bl		test3
 
 	bx		lr
 
@@ -102,3 +103,18 @@ test1_loop:
 
 test1_end:
 	bx		lr
+
+
+
+
+@ conditional returns
+test3:
+
+	add		R1, R1, R1
+	cmp		R1, #0
+	addmi	R2, R2, #1
+	movmi	R3, R2
+	movmi	pc, lr
+
+	add		R0, R0, #1
+	mov		pc, lr
