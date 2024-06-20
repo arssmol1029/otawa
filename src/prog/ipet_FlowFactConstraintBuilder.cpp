@@ -105,6 +105,8 @@ void FlowFactConstraintBuilder::processCFG(WorkSpace *ws, CFG *cfg) {
 					c->addRight(bound, ipet::VAR(call));
 		}
 	}
+
+	BBProcessor::processCFG(ws, cfg);
 }
 
 

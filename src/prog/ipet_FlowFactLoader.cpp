@@ -342,7 +342,7 @@ void FlowFactLoader::processCFG(WorkSpace *ws, CFG *cfg) {
 void FlowFactLoader::processBB(WorkSpace *ws, CFG *cfg, Block *b, const ContextualPath& path) {
 
 	// infeasible path support
-	if(!LOOP_HEADER(b)&& b->isBasic()) {
+	if(!LOOP_HEADER(b) && b->isBasic()) {
 		BasicBlock::InstIter source(b->toBasic());	 
 		transferConflict( *source,  b,   path, false); 
 	}
