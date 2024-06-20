@@ -39,8 +39,9 @@ protected:
 		path = CFG_DUMP_PATH(props); 
 	}
 	
-	void processWorkSpace(WorkSpace * ws) override {
-		
+	void processWorkSpace(WorkSpace *ws) override {
+		bool loop_ok = ws->provides(LOOP_INFO_FEATURE);
+
 		// compute path
 		Path path = this->path;
 		if(path.isEmpty())
@@ -66,7 +67,8 @@ protected:
 					// dump blocks
 					if(v->isBasic()) {
 						auto bb = v->toBasic();
-						out << "B\t" << bb->address() << '\t' << bb->size() << io::endl;
+						out << ((loop_ok && LOOP_HEADER(v)) ? 'H' : 'B');
+						out << "\t" << bb->address() << '\t' << bb->size() << io::endl;
 					}
 					else if(v->isSynth()) {
 						auto cb = v->toSynth();
@@ -89,11 +91,37 @@ protected:
 				
 				// dump edges
 				for(auto v: g->vertices())
-					for(auto e: v->outEdges())
+					for(auto e: v->outEdges()) {
 						out << "E\t" << v->index()
 							<< '\t' << e->sink()->index()
-							<< '\t' << (e->isTaken() ? 'T' : 'N')
-							<< io::endl;
+							<< '\t' << (e->isTaken() ? 'T' : 'N');
+						if(loop_ok) {
+							if(BACK_EDGE(e))
+								out << "B";
+							else if(LOOP_EXIT(e)) {
+								auto loop = LOOP_HEADER(e->source())
+									? e->source()
+									: ENCLOSING_LOOP_HEADER(e->source());
+								ASSERT(loop != nullptr);
+								out << "X" << loop->index();
+								auto target = LOOP_HEADER(e->sink())
+									? e->sink()
+									: ENCLOSING_LOOP_HEADER(e->sink());
+								loop = ENCLOSING_LOOP_HEADER(loop);
+								while(loop != target) {
+									loop = ENCLOSING_LOOP_HEADER(loop);
+									out << ',' << loop->index();
+								}
+							}
+							else if(LOOP_HEADER(e->sink()))
+								out << "E";
+						}
+						if(e->sink()->isSynth())
+							out << "C";
+						if(e->source()->isSynth())
+							out << "R";
+						out << io::endl;
+					}
 			}
 			
 			// close the file

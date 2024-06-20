@@ -486,8 +486,10 @@ void Application::completeTask() {
 	// manage stats
 	if(record_stats)
 		stats();
-	else if(view && workspace()->provides(view::BASE_FEATURE))
+	else if(view && workspace()->provides(view::BASE_FEATURE)) {
+		workspace()->require(LOOP_INFO_FEATURE);
 		workspace()->require(view::DUMP_FEATURE, props);
+	}
 
 	// cleanup properties
 	delete props2;

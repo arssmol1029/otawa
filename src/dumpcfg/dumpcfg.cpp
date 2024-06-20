@@ -289,8 +289,10 @@ void DumpCFG::dump(PropList& props) {
 	}
 
 	// view used
-	else if(view)
+	else if(view) {
+		workspace()->require(LOOP_INFO_FEATURE, props);
 		workspace()->require(CFG_DUMP_FEATURE, props);
+	}
 	
 	// Dump the CFG
 	else {
