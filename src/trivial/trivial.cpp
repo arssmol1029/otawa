@@ -30,6 +30,7 @@
 #include <otawa/proc/ProcessorPlugin.h>
 #include <otawa/stats/BBStatCollector.h>
 #include <otawa/trivial/features.h>
+#include <otawa/events/features.h>
 
 namespace otawa { namespace trivial {
 
@@ -373,5 +374,146 @@ ProcessorPlugin plugin = sys::Plugin::make("otawa::trivial", OTAWA_PROC_VERSION)
 	.hook(OTAWA_PROC_NAME);
 ELM_PLUGIN(plugin, OTAWA_PROC_HOOK);
 
-} }		// otawa::trivial
 
+
+/**
+ * This processor is the default implement of @ref EVENT_ADDING_FEATURE and
+ * performs exactly that.
+ *
+ * Required features: @ref ipet::ASSIGNED_VARS_FEATURE, @ref ipet::BB_TIME_FEATURE
+ *
+ * Provided features: @ref EVENT_ADDING_FEATURE
+ *
+ * @ingroup trivial
+ */
+class EventAdder: public BBProcessor {
+public:
+	static p::declare reg;
+	EventAdder(p::declare& r = reg): BBProcessor(r) {}
+
+	///
+	void configure(const PropList& props) override {
+		BBProcessor::configure(props);
+		_explicit = ipet::EXPLICIT(props);
+	}
+
+protected:
+
+	///
+	void setup(otawa::WorkSpace *ws) override {
+		BBProcessor::setup(ws);
+		_sys = ipet::SYSTEM(ws);
+	}
+
+	///
+	void processBB(otawa::WorkSpace *ws, otawa::CFG *g, otawa::Block *bb) override {
+
+		// add event for BB
+		for(auto evt: EVENT.all(bb)) {
+			if(logFor(LOG_BB))
+				log << "\t\t\t\tprocess " << evt << " on " << bb << io::endl;
+			switch(evt->occurrence()) {
+			case Event::NEVER:
+				break;
+			case Event::ALWAYS:
+				ipet::TIME(bb) += evt->cost();
+				break;
+			case Event::SOMETIMES:
+				addCost(evt, bb,
+					[bb, g]() { return _ << bb->index() << '_' << g->label(); });
+				break;
+			case Event::NO_OCCURRENCE:
+				ASSERT(false);
+			}
+		}
+
+		// add event for edges
+		for(auto e: bb->inEdges())
+			for(auto evt: EVENT.all(e)) {
+				if(logFor(LOG_BB))
+					log << "\t\t\t\tprocess " << evt << " on " << e << io::endl;
+				switch(evt->occurrence()) {
+				case Event::NEVER:
+					break;
+				case Event::ALWAYS:
+				case Event::SOMETIMES:
+					addCost(evt, e,
+						[e, g]() { return _ << e->source()->index()
+							<< '_' << e->sink()->index()
+							<< '_' << e->source()->cfg()->label(); });
+					break;
+				case Event::NO_OCCURRENCE:
+					ASSERT(false);
+				}
+			}
+	}
+
+private:
+
+	/**
+	 * Build a variable and add surrounding constraints 0 <= x <= x_target
+	 * @param evt	Event which variable is built for.
+	 * @param f		Function generating a part of the identifier.
+	 */
+	ilp::Var *makeVar(Event *evt, PropList *target, std::function<string()> f) {
+
+		// build the variable
+		ilp::Var *x;
+		if(!_explicit)
+			x = _sys->newVar();
+		else
+			x = _sys->newVar(_ << "x_" << evt->name() << '_' << f());
+
+		// x >= 0
+		auto cons = _sys->newConstraint(ilp::Constraint::LE);
+		cons->addRight(1, x);
+		cons = _sys->newConstraint(ilp::Constraint::LE);
+		cons->addLeft(1, x);
+		cons->addRight(1, ipet::VAR(target));
+		return x;
+	}
+
+	void addCost(Event *evt, PropList *target, std::function<string()> f) {
+
+		// make variable
+		auto x = makeVar(evt, target, f);
+		_sys->addObjectFunction(evt->cost(), x);
+
+		// add overestimating constraint
+		if(evt->occurrence() == Event::SOMETIMES &&  evt->isEstimating(true)) {
+			ilp::Constraint *cons;
+			if(!_explicit)
+				cons = _sys->newConstraint(ilp::Constraint::GE, 0);
+			else
+				cons = _sys->newConstraint(
+						_ << "overestimation of " << evt->name(),
+						ilp::Constraint::GE, 0);
+			cons->addRight(1, x);
+			evt->estimate(cons, true);
+		}
+
+	}
+
+	ilp::System *_sys;
+	bool _explicit;
+};
+
+///
+p::declare EventAdder::reg = p::init("otawa::trivial::EventAdder", Version(1, 0, 0))
+	.extend<BBProcessor>()
+	.make<EventAdder>()
+	.require(ipet::ASSIGNED_VARS_FEATURE)
+	.require(ipet::BB_TIME_FEATURE)
+	.provide(EVENT_ADDING_FEATURE);
+
+/**
+ * This feature ensures that the event put on the BB are added to the WCET with
+ * their cost multiplied by their number of occurrences.
+ *
+ * Provides: @ref EventAdder
+ *
+ * @ingroup trivial
+ */
+p::feature EVENT_ADDING_FEATURE("otawa::trivial::EVENT_ADDING_FEATURE", p::make<EventAdder>());
+
+} }		// otawa::trivial

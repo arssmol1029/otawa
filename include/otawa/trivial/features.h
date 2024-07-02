@@ -34,6 +34,8 @@ class BlockTime;
 class NoDCacheTime;
 class CatICacheTime;
 
+extern p::feature EVENT_ADDING_FEATURE;
+
 } }		// otawa::trivial
 
 #endif /* OTAWA_TRIVIAL_FEATURES_H_ */

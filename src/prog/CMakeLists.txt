@@ -227,6 +227,8 @@ set(libotawa_SOURCES
 
 	"loader_arm.cpp"
 
+#	semiring module
+	"semiring.cpp"
 )
 
 

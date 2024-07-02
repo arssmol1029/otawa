@@ -118,10 +118,12 @@ private:
  * the framework.
  *
  * @par Properties
+ * @li @ref BACK_EDGE (@ref Edge)
  * @li @ref ENCLOSING_LOOP_HEADER (@ref Block)
+ * @li @ref EXIT_LIST (@ref Block)
  * @li @ref LOOP_ENTRY (@ref Block)
  * @li @ref LOOP_EXIT (@ref Edge)
- * @li @ref EXIT_LIST (@ref Block)
+ * @li @ref LOOP_HEADER (@ref Block)
  */
 p::feature LOOP_INFO_FEATURE("otawa::LOOP_INFO_FEATURE", new Maker<LoopInfoBuilder>());
 
