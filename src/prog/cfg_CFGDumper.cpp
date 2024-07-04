@@ -64,7 +64,7 @@ protected:
 					<< '\t' << *CONTEXT(g) << io::endl;
 				for(auto v: g->vertices()) {
 					
-					// dump blocks
+					// dump blocks;
 					if(v->isBasic()) {
 						auto bb = v->toBasic();
 						out << ((loop_ok && LOOP_HEADER(v)) ? 'H' : 'B');
@@ -99,19 +99,10 @@ protected:
 							if(BACK_EDGE(e))
 								out << "B";
 							else if(LOOP_EXIT(e)) {
-								auto loop = LOOP_HEADER(e->source())
-									? e->source()
-									: ENCLOSING_LOOP_HEADER(e->source());
-								ASSERT(loop != nullptr);
+								LoopExitIter loop(e);
 								out << "X" << loop->index();
-								auto target = LOOP_HEADER(e->sink())
-									? e->sink()
-									: ENCLOSING_LOOP_HEADER(e->sink());
-								loop = ENCLOSING_LOOP_HEADER(loop);
-								while(loop != target) {
-									loop = ENCLOSING_LOOP_HEADER(loop);
+								for(loop++; loop(); loop++)
 									out << ',' << loop->index();
-								}
 							}
 							else if(LOOP_HEADER(e->sink()))
 								out << "E";

@@ -449,4 +449,36 @@ p::declare ExtendedLoopBuilder::reg = p::init("otawa::ExtendedLoopBuilder", Vers
  */
 p::interfaced_feature<LoopManager *> EXTENDED_LOOP_FEATURE("otawa::EXTENDED_LOOP_FEATURE", p::make<ExtendedLoopBuilder>());
 
+
+/**
+ * @fn Block *containerLoop(Block *v);
+ * Get the header of the lopp containing v.
+ * @param v		Block for which the loop is looked.
+ * @return		Header of the loop containing v.
+ * @ingroup cfg
+ */
+
+/**
+ * Get the parent loop of loop headed by h.
+ * @param h		Concerned loop.
+ * @return		Parent loop.
+ * @ingroup cfg
+ */
+
+/**
+ * @class LoopExitIter
+ * As a loop exit edge can exit several loop, the iterator allows to list loops
+ * exited by an edge. The constructor takes as parameter the exit edge.
+ *
+ * @ingroup cfg
+ * @see exitedLoops()
+ */
+
+/**
+ * @fn Range<LoopExitIter> exitedLoops(Edge *e);
+ * Return a range to iterate on the exited loop by edge e.
+ * @param e		Loop exit edge to list loops for.
+ * @return		Range to iterate on loops.
+ */
+
 }	// otawa

@@ -75,6 +75,8 @@ public:
 	void configure(const PropList& props) override {
 		BBProcessor::configure(props);
 		itime = INSTRUCTION_TIME(props);
+		if(logFor(LOG_FUN))
+			log << "\tinstruction time = " << itime << io::endl;
 	}
 
 protected:

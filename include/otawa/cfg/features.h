@@ -153,6 +153,7 @@ extern p::id<Block *> LOOP_EXIT;
 extern p::id<Block*>& LOOP_EXIT_EDGE;
 extern p::id<elm::Vector<Edge*> *> EXIT_LIST;
 extern p::feature LOOP_INFO_FEATURE;
+
 class LoopIter: public PreIterator<LoopIter, Block *> {
 public:
 	inline LoopIter(void): h(0) { }
@@ -163,6 +164,43 @@ public:
 private:
 	Block *h;
 };
+
+inline Block *containerLoop(Block *v) {
+    if(LOOP_HEADER(v))
+        return v;
+    else
+        return ENCLOSING_LOOP_HEADER(v);
+}
+
+inline Block *parentLoop(Block *h) {
+    return ENCLOSING_LOOP_HEADER(h);
+}
+
+class LoopExitIter: public PreIterator<LoopExitIter, Block *> {
+public:
+    inline LoopExitIter(Edge *e):
+    loop(containerLoop(e->source())),
+    target(parentLoop(e->sink()))
+    { ASSERT(LOOP_EXIT(e)); }
+
+    inline bool ended() const { return loop == target; }
+    inline Block *item() const { return loop; }
+    inline void next() { loop = parentLoop(loop); }
+
+    inline bool operator==(const LoopExitIter& i)
+    { return loop == i.loop && target == i.target; }
+    inline bool operator!=(const LoopExitIter& i)
+    { return !operator==(i); }
+
+    static LoopExitIter end(Edge *e)
+    { LoopExitIter i(e); i.loop = i.target; return i;}
+private:
+    Block *loop, *target;
+};
+
+inline Range<LoopExitIter> exitedLoops(Edge *e)
+    { return Range<LoopExitIter>(LoopExitIter(e), LoopExitIter::end(e)); }
+
 
 // CONDITIONAL_RESTRUCTURED_FEATURE
 extern p::feature CONDITIONAL_RESTRUCTURED_FEATURE;
