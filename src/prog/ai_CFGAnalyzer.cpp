@@ -258,14 +258,31 @@ void Domain::printTrace(State *s, io::StructuredOutput& out) {
 
 /**
  * Build the analyzer.
- * @param workspace		Current workspace.
+ * @param monitor		Monitor.
  * @param domain		Current domain.
  * @param entry			Entry state.
  */
 CFGAnalyzer::CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry):
+	CFGAnalyzer(*otawa::COLLECTED_CFG_FEATURE.get(monitor.workspace()),
+		domain, monitor, entry) {}
+
+
+/**
+ * Build a CFG analysis from the given CFG collection.
+ * @param coll		CFG collection to work with.
+ * @param domain	AI domain.
+ * @param monitor	Monitor for display (default to Monitor::null).
+ * @param entry		Entry state.
+ */
+CFGAnalyzer::CFGAnalyzer(
+	const CFGCollection& coll,
+	Domain& domain,
+	Monitor& monitor,
+	State *entry
+):
 	AbstractInterpreter(domain),
 	mon(monitor),
-	cfgs(nullptr),
+	cfgs(&coll),
 	is(dom.bot()),
 	es(dom.bot()),
 	s0(entry == nullptr ? dom.entry() : entry),
@@ -273,7 +290,9 @@ CFGAnalyzer::CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry):
 	verbose_inst(false),
 	trace(nullptr)
 {
+	ASSERTP(cfgs != nullptr, "otawa::COLLECTED_CFG_FEATURE must be required first!");
 }
+
 
 ///
 CFGAnalyzer::~CFGAnalyzer() {
@@ -301,8 +320,6 @@ void CFGAnalyzer::process() {
 		verbose_inst = true;
 
 	// initialize
-	cfgs = otawa::COLLECTED_CFG_FEATURE.get(mon.workspace());
-	ASSERTP(cfgs, "otawa::COLLECTED_CFG_FEATURE must be required first!");
 	if(trace != nullptr)
 		beginTrace();
 	State **buf = new State *[cfgs->countBlocks()];

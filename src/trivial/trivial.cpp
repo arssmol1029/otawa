@@ -455,7 +455,7 @@ private:
 	 * @param evt	Event which variable is built for.
 	 * @param f		Function generating a part of the identifier.
 	 */
-	ilp::Var *makeVar(Event *evt, PropList *target, std::function<string()> f) {
+	ilp::Var *makeVar(Event *evt, PropList *target, const std::function<string()>& f) {
 
 		// build the variable
 		ilp::Var *x;
@@ -473,7 +473,7 @@ private:
 		return x;
 	}
 
-	void addCost(Event *evt, PropList *target, std::function<string()> f) {
+	void addCost(Event *evt, PropList *target, const std::function<string()>& f) {
 
 		// make variable
 		auto x = makeVar(evt, target, f);

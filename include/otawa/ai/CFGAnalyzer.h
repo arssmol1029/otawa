@@ -40,6 +40,8 @@ typedef std::function<void(State *)> state_collector_t;
 class CFGAnalyzer: public AbstractInterpreter {
 public:
 	CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry = nullptr);
+	CFGAnalyzer(const CFGCollection& coll, Domain& domain,
+		Monitor& monitor = Monitor::null, State *entry = nullptr);
 	~CFGAnalyzer();
 
 	void process();

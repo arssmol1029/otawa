@@ -19,3 +19,5 @@ test:
 wcet:
 	operform $(LOG) $(TARGET) $(COMMON) $(WCET)
 
+memcheck:
+	valgrind operform $(LOG) $(TARGET) $(COMMON)
