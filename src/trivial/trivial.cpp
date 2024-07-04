@@ -419,8 +419,7 @@ protected:
 				ipet::TIME(bb) += evt->cost();
 				break;
 			case Event::SOMETIMES:
-				addCost(evt, bb,
-					[bb, g]() { return _ << bb->index() << '_' << g->label(); });
+				addCost(evt, bb, bb, nullptr);
 				break;
 			case Event::NO_OCCURRENCE:
 				ASSERT(false);
@@ -437,10 +436,7 @@ protected:
 					break;
 				case Event::ALWAYS:
 				case Event::SOMETIMES:
-					addCost(evt, e,
-						[e, g]() { return _ << e->source()->index()
-							<< '_' << e->sink()->index()
-							<< '_' << e->source()->cfg()->label(); });
+					addCost(evt, e, nullptr, e);
 					break;
 				case Event::NO_OCCURRENCE:
 					ASSERT(false);
@@ -453,30 +449,43 @@ private:
 	/**
 	 * Build a variable and add surrounding constraints 0 <= x <= x_target
 	 * @param evt	Event which variable is built for.
-	 * @param f		Function generating a part of the identifier.
+	 * @param v		Block where the event applies.
+	 * @param e		Edge where the event applies.
 	 */
-	ilp::Var *makeVar(Event *evt, PropList *target, const std::function<string()>& f) {
+	ilp::Var *makeVar(Event *evt, PropList *target, Block *v, Edge *e) {
 
 		// build the variable
 		ilp::Var *x;
 		if(!_explicit)
 			x = _sys->newVar();
-		else
-			x = _sys->newVar(_ << "x_" << evt->name() << '_' << f());
+		else {
+			if(v != nullptr)
+				x = _sys->newVar(_ << "x_" << evt->name() << '_'
+								<< v->index() << '_' << v->cfg()->label());
+			else
+				x = _sys->newVar(_ << "x_" << evt->name() << '_'
+						<< e->source()->index() << '_'
+						<< e->sink()->index() << '_'
+						<< v->cfg()->label());
+		}
 
 		// x >= 0
 		auto cons = _sys->newConstraint(ilp::Constraint::LE);
 		cons->addRight(1, x);
+		if(logFor(LOG_BLOCK))
+			log << "\t\t\tlow bound: " << cons << io::endl;
 		cons = _sys->newConstraint(ilp::Constraint::LE);
 		cons->addLeft(1, x);
 		cons->addRight(1, ipet::VAR(target));
+		if(logFor(LOG_BLOCK))
+			log << "\t\t\thigh bound: " << cons << io::endl;
 		return x;
 	}
 
-	void addCost(Event *evt, PropList *target, const std::function<string()>& f) {
+	void addCost(Event *evt, PropList *target, Block *v, Edge *e) {
 
 		// make variable
-		auto x = makeVar(evt, target, f);
+		auto x = makeVar(evt, target, v, e);
 		_sys->addObjectFunction(evt->cost(), x);
 
 		// add overestimating constraint
@@ -490,6 +499,8 @@ private:
 						ilp::Constraint::GE, 0);
 			cons->addRight(1, x);
 			evt->estimate(cons, true);
+			if(logFor(LOG_BLOCK))
+				log << "\t\t\tevent bound: " << cons << io::endl;
 		}
 
 	}
