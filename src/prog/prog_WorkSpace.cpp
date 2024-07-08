@@ -520,8 +520,6 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		}
 
 	// Get used feature
-	if(proc->hasGlobalStats())
-		require(GLOBAL_STAT_FEATURE);
 	for(FeatureIter feature(reg); !isCancelled() && feature(); feature++)
 		if(feature->kind() == FeatureUsage::require
 		|| feature->kind() == FeatureUsage::use) {

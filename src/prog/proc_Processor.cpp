@@ -1155,7 +1155,8 @@ public:
 
 	///
 	bool doesGlobalStats(Processor &proc) const override {
-		return _doing.isEmpty() || _doing.contains(proc.name());
+		auto res = _doing.isEmpty() || _doing.contains(proc.name());
+		return res;
 	}
 
 	///

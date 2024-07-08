@@ -22,6 +22,7 @@
 #include <otawa/cfg/CFGProvider.h>
 #include <otawa/prog/Process.h>
 #include <otawa/prog/Symbol.h>
+#include <otawa/proc/features.h>
 
 namespace otawa {
 
@@ -232,7 +233,8 @@ p::declare CFGProvider::reg
 	= p::init("otawa::CFGProvider", Version(1, 0, 0))
 	.provide(COLLECTED_CFG_FEATURE)
 	.require(view::BASE_FEATURE)
-	.require(LABEL_FEATURE);
+	.require(LABEL_FEATURE)
+	.require(GLOBAL_STAT_FEATURE);
 
 ///
 CFGProvider::CFGProvider(p::declare& r):

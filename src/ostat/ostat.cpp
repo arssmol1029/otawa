@@ -236,7 +236,7 @@ class Command: public Application {
 	CFGInfo *info;
 public:
 	Command(void):
-		Application(Make("ostat", Version(1, 0, 1))
+		Application(Make("ostat", Version(1, 1, 0))
 			.description("Compute statistics on a binary file.\nIf no function name is given, the main() function is used.")
 			.author("Hugues Casse <casse@irit.fr>")
 			.copyright("Copyright (c) 2006, IRIT-UPS France")
