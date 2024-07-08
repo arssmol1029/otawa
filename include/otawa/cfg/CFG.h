@@ -167,7 +167,7 @@ public:
 	inline InstIter insts() const { return InstIter(this); }
 	inline InstIter begin() const { return _insts.begin(); }
 	inline InstIter end() const { return _insts.end(); }
-	
+
 	typedef AllocArray<Inst *>::BackIter BackIter;
 	inline Iterable<BackIter> back() const { return _insts.back(); }
 
@@ -290,6 +290,7 @@ public:
 	inline Block *at(int index) const { return cfg->at(index); }
 	void fix(SynthBlock *v, CFGMaker *g);
 	void fix(SynthBlock *v, CFG *g);
+	inline bool hasUnknown() const { return cfg->unknown(); }
 private:
 	CFG *cfg;
 	bool _fix;

@@ -31,7 +31,7 @@ class SourceView;
 class KindView;
 class RegisterView;
 class SemView;
-	
+
 class CFGProvider: public Processor {
 public:
 	static p::declare reg;
@@ -42,6 +42,7 @@ protected:
 	void destroy(WorkSpace *ws) override;
 	inline CFGCollection *collection() { return coll; }
 	void setCollection(CFGCollection *collection);
+	void dumpGlobalStats(io::Output& out) override;
 private:
 	CFGCollection *coll;
 	DisassemblyView *dview;

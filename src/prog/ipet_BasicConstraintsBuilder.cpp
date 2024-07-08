@@ -141,15 +141,20 @@ void BasicConstraintsBuilder::processBB (WorkSpace *fw, CFG *cfg, Block *bb)
 	}
 }
 
+///
+p::declare BasicConstraintsBuilder::reg =
+	p::init("otawa::ipet::BasicConstraintsBuilder", Version(1, 1, 0))
+		.extend<BBProcessor>()
+		.make<BasicConstraintsBuilder>()
+		.provide(CONTROL_CONSTRAINTS_FEATURE)
+		.require(ASSIGNED_VARS_FEATURE)
+		.require(ILP_SYSTEM_FEATURE);
 
 /**
  * Build basic constraint builder processor.
  */
-BasicConstraintsBuilder::BasicConstraintsBuilder(void)
-: BBProcessor("otawa::ipet::BasicConstraintsBuilder", Version(1, 0, 0)), _explicit(false) {
-	provide(CONTROL_CONSTRAINTS_FEATURE);
-	require(ASSIGNED_VARS_FEATURE);
-	require(ILP_SYSTEM_FEATURE);
+BasicConstraintsBuilder::BasicConstraintsBuilder(p::declare& r)
+: BBProcessor(r), _explicit(false) {
 }
 
 

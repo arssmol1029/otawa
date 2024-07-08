@@ -37,23 +37,6 @@ namespace otawa {
 
 
 /**
- * Build a new basic block processor.
- */
-BBProcessor::BBProcessor(void) {
-}
-
-
-/**
- * Buid a new named basic block processor.
- * @param name		Processor name.
- * @param version	Processor version.
- */
-BBProcessor::BBProcessor(cstring name, elm::Version version)
-: CFGProcessor(name, version) {
-}
-
-
-/**
  * @fn void BBProcessor::processBB(FrameWork *fw, CFG *cfg, BasicBlock *bb);
  * Perform the work of the given basic block.
  * @param fw	Container framework.

@@ -606,6 +606,7 @@ private:
 // FFOutput processor
 class FFOutput: public CFGProcessor {
 public:
+	static p::declare reg;
 	FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context);
 
 protected:
@@ -1310,11 +1311,15 @@ Command::Command():
 }
 
 
+///
+p::declare FFOutput::reg = p::init("FFOutput", Version(1, 0, 0))
+	.extend<CFGProcessor>()
+	.require(CONTEXT_TREE_BY_CFG_FEATURE);
+
 /**
  * Display the flow facts.
  */
-FFOutput::FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context): CFGProcessor("FFOutput", Version(1, 0, 0)), has_debug(false), _printer(printer), _removeDuplicatedTarget(removeDuplicatedTarget), contextual(context) {
-	require(CONTEXT_TREE_BY_CFG_FEATURE);
+FFOutput::FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context): CFGProcessor(reg), has_debug(false), _printer(printer), _removeDuplicatedTarget(removeDuplicatedTarget), contextual(context) {
 }
 
 

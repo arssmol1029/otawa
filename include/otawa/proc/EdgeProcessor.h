@@ -28,10 +28,10 @@ namespace otawa {
 
 class EdgeProcessor: public CFGProcessor {
 public:
-	EdgeProcessor(void);
-	EdgeProcessor(cstring name, elm::Version version);
+	/*EdgeProcessor(void);
+	EdgeProcessor(cstring name, elm::Version version);*/
 	EdgeProcessor(AbstractRegistration& reg);
-	EdgeProcessor(cstring name, const Version& version, AbstractRegistration& reg);
+	//EdgeProcessor(cstring name, const Version& version, AbstractRegistration& reg);
 
 protected:
 	virtual void processCFG(WorkSpace *ws, CFG *cfg);

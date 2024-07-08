@@ -122,11 +122,13 @@ namespace opt = elm::option;
  * @li -v -- verbose information about the work.
  */
 
+///
+p::declare Displayer::reg = p::init("Displayer", Version(1, 1, 0));
 
 /**
  */
-Displayer::Displayer(cstring name, const Version version):
-	Processor(name, version),
+Displayer::Displayer(p::declare& r):
+	Processor(r),
 	display_assembly(false),
 	source_info(false),
 	display_all(false),
@@ -293,7 +295,7 @@ void DumpCFG::dump(PropList& props) {
 		workspace()->require(LOOP_INFO_FEATURE, props);
 		workspace()->require(CFG_DUMP_FEATURE, props);
 	}
-	
+
 	// Dump the CFG
 	else {
 

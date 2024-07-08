@@ -24,8 +24,8 @@
 
 class MultipleDotDisplayer: public Displayer {
 public:
-public:
-	MultipleDotDisplayer(void);
+	static p::declare reg;
+	MultipleDotDisplayer(p::declare& r = reg);
 protected:
 	virtual void setup(WorkSpace *ws);
 	virtual void processWorkSpace(WorkSpace *ws);

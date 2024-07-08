@@ -71,10 +71,7 @@ protected:
 // BBProcessor class
 class BBProcessor: public CFGProcessor {
 public:
-	BBProcessor(void);
 	inline BBProcessor(AbstractRegistration& reg): CFGProcessor(reg) { }
-	inline BBProcessor(cstring name, const Version& version, AbstractRegistration& reg): CFGProcessor(name, version, reg) { }
-	BBProcessor(cstring name, elm::Version version = elm::Version::ZERO);
 
 protected:
 	void processCFG(WorkSpace *ws, CFG *cfg) override;

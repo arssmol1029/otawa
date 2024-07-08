@@ -30,8 +30,9 @@ namespace otawa {
 // TextDecoder class
 class TextDecoder: public Processor {
 public:
+	static p::declare reg;
 	static TextDecoder _;
-	TextDecoder(void);
+	TextDecoder(p::declare& r = reg);
 	static Identifier<bool> FOLLOW_PATHS;
 	virtual void configure(const PropList& props);
 

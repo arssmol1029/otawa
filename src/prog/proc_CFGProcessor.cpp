@@ -57,38 +57,11 @@ p::declare CFGProcessor::reg = p::init("otawa::CFGProcessor", Version(2, 1, 0))
 
 
 /**
- * Build a new CFG processor.
- * @deprecated
- */
-CFGProcessor::CFGProcessor(void): Processor(reg), _cfg(nullptr), _coll(nullptr) {
-}
-
-
-/**
- * Build a new named processor.
- * @param name		Processor name.
- * @param version	Processor version.
- * @deprecated
- */
-CFGProcessor::CFGProcessor(cstring name, elm::Version version)
-: Processor(name, version, reg), _cfg(nullptr), _coll(nullptr) {
-}
-
-
-/**
  * Build a new CFG processor with the given registration information.
  * @param reg	Registration information.
  */
 CFGProcessor::CFGProcessor(AbstractRegistration& reg)
 : Processor(reg), _cfg(nullptr), _coll(nullptr) {
-}
-
-
-/**
- * @deprecated
- */
-CFGProcessor::CFGProcessor(cstring name, const Version& version, AbstractRegistration& reg)
-: Processor(name, version, reg), _cfg(nullptr), _coll(nullptr) {
 }
 
 

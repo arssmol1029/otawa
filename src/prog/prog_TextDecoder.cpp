@@ -65,17 +65,20 @@ Feature<TextDecoder> DECODED_TEXT("otawa::DECODED_TEXT");
  * @li @ref DECODED_TEXT
  */
 
+///
+p::declare TextDecoder::reg = p::init("otawa::TextDecoder", Version(1, 0, 0))
+	.make<TextDecoder>()
+	.provide(DECODED_TEXT)
+	.require(FLOW_FACTS_FEATURE);
+
 
 /**
  * Constructor.
  */
-TextDecoder::TextDecoder(void)
-:	Processor("otawa::TextDecoder", Version(1, 0, 0)),
+TextDecoder::TextDecoder(p::declare& r)
+:	Processor(r),
 	follow_paths(false)
 {
-	provide(DECODED_TEXT);
-	//config(follow_paths_config);
-	require(FLOW_FACTS_FEATURE);
 }
 
 

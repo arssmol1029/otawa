@@ -12,9 +12,10 @@
 // SimpleDisplayer class
 class DotDisplayer: public Displayer {
 public:
-	DotDisplayer(void);
+	static p::declare reg;
+	DotDisplayer(p::declare& r = reg);
 protected:
-	virtual void processWorkSpace(WorkSpace *ws);
+	void processWorkSpace(WorkSpace *ws) override;
 private:
 	void displayLabel(Block *bb);
 	void displayName(CFG *g, otawa::Block *v);

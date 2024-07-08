@@ -248,7 +248,7 @@ protected:
 private:
 	void requireDyn(cstring name) {
 		DynFeature f(name);
-		require(f);
+		workspace()->require(f);
 	}
 };
 
@@ -278,13 +278,13 @@ p::feature BB_TIME_FEATURE("otawa::ipet::BB_TIME_FEATURE", new DelayedMaker("ota
  * This time model is more powerful than the original @ref BB_TIME_FEATURE
  * as it allows to associate several times (with several counter) with the BBs
  * and the edges.
- * 
+ *
  * **Default processor:** none.
- * 
+ *
  * **Properties:** @ref PIPELINE_TIME
- * 
+ *
  * @ingroup ipet
- * 
+ *
  */
 p::feature PIPELINE_TIME_FEATURE("otawa::ipet::PIPELINE_TIME_FEATURE");
 
@@ -293,9 +293,9 @@ p::feature PIPELINE_TIME_FEATURE("otawa::ipet::PIPELINE_TIME_FEATURE");
  * Property recording one time for a BB or an edge and its frequency.
  * Its arguments ia a pair (t, x) where time t is the time and x is the ILP
  * variable accounting for the frequency.
- * 
+ *
  * **Features:** @ref PIPELINE_TIME_FEATURE
- * **Hooks:** @ref BasicBlock, @ref Edge . 
+ * **Hooks:** @ref BasicBlock, @ref Edge .
  * @ingroup ipet
  */
 p::id<pipeline_time_t> PIPELINE_TIME("otawa::ipet::PIPELINE_TIME");

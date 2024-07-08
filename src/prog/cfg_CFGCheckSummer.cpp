@@ -47,12 +47,16 @@ namespace otawa {
  * @ingroup cfg
  */
 
+///
+p::declare CFGCheckSummer::reg = p::init("otawa::CFGCheckSummer", Version(1, 0, 0))
+		.extend<CFGProcessor>()
+		.make<CFGCheckSummer>()
+		.provide(CFG_CHECKSUM_FEATURE);
 
 /**
  * Build a new check summer.
  */
-CFGCheckSummer::CFGCheckSummer(void): CFGProcessor("otawa::CFGCheckSummer", Version(1, 0, 0)) {
-	provide(CFG_CHECKSUM_FEATURE);
+CFGCheckSummer::CFGCheckSummer(p::declare& r): CFGProcessor(r) {
 }
 
 

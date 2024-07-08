@@ -34,7 +34,7 @@ public:
 	static p::declare reg;
 	CFGBuilder(p::declare& r = reg);
 	void configure(const PropList& props) override;
-	
+
 protected:
 	void setup(WorkSpace *ws) override;
 	void processWorkSpace(WorkSpace *ws) override;

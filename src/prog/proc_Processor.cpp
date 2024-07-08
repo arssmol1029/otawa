@@ -23,6 +23,7 @@
 #include <elm/io/BufferedOutStream.h>
 #include <elm/io/StringOutput.h>
 #include <elm/sys/System.h>
+#include <otawa/proc/features.h>
 #include <otawa/proc/Processor.h>
 #include <otawa/proc/Feature.h>
 #include <otawa/proc/Registry.h>
@@ -266,6 +267,12 @@ p::declare Processor::reg = p::init("otawa::Processor", Version(1, 2, 0))
  * accurate processors.
  *
  * @p Configuration
+ * @li @ref DUMP,
+ * @li @ref DUMP_FOR,
+ * @li @ref DUMP_TO,
+ * @li @ref GLOBAL_STATS,
+ * @li @ref GLOBAL_STATS_FOR,
+ * @li @ref GLOBAL_STATS_TO,
  * @li @ref Processor::OUTPUT,
  * @li @ref Processor::LOG,
  * @li @ref Processor::VERBOSE,
@@ -320,65 +327,6 @@ Processor::Processor(AbstractRegistration& registration)
 
 
 /**
- * For internal use only.
- */
-Processor::Processor(String name, Version version, AbstractRegistration& registration)
-: stats(nullptr), ws(nullptr), _progress(nullptr), _dump(nullptr) {
-	_reg = new CustomRegistration(reg);
-	flags |= IS_ALLOCATED;
-	_reg->_base = &registration;
-	_reg->_name = name;
-	_reg->_version = version;
-}
-
-
-/**
- * Build a new processor with name and version.
- * @param name		Processor name.
- * @param version	Processor version.
- * @param props		Configuration properties.
- * @deprecated		Configuration must be passed at the process() call.
- */
-Processor::Processor(elm::String name, elm::Version version,
-const PropList& props): stats(nullptr), _dump(nullptr) {
-	_reg = new CustomRegistration(reg);
-	flags |= IS_ALLOCATED;
-	_reg->_base = &reg;
-	_reg->_name = name;
-	_reg->_version = version;
-	init(props);
-}
-
-/**
- * Build a new processor with name and version.
- * @param name		Processor name.
- * @param version	Processor version.
- * @deprecated
- */
-Processor::Processor(String name, Version version)
-: stats(nullptr), ws(nullptr), _progress(nullptr), _dump(nullptr) {
-	_reg = new CustomRegistration(reg);
-	flags |= IS_ALLOCATED;
-	_reg->_base = &reg;
-	_reg->_name = name;
-	_reg->_version = version;
-}
-
-
-/**
- * Build a new processor.
- * @param			Configuration properties.
- * @deprecated		Configuration must be passed at the process() call.
- */
-Processor::Processor(const PropList& props): stats(0) {
-	_reg = new CustomRegistration(reg);
-	flags |= IS_ALLOCATED;
-	_reg->_base = &reg;
-	init(props);
-}
-
-
-/**
  */
 void Processor::init(const PropList& props) {
 
@@ -402,8 +350,10 @@ void Processor::init(const PropList& props) {
 		flags |= IS_DUMPING;
 	else
 		for(auto f: DUMP_FOR.all(props))
-			if(f == name())
+			if(f == name()) {
 				flags |= IS_DUMPING;
+				break;
+			}
 	if(isDumping()) {
 		sys::Path p = DUMP_TO(props);
 		if(!p)
@@ -425,6 +375,10 @@ void Processor::init(const PropList& props) {
 	// configure statistics
 	if(COLLECT_STATS(props))
 		flags |= IS_COLLECTING;
+
+	// global statistics
+	if(GLOBAL_STATS(props) || props.hasProp(GLOBAL_STATS_FOR))
+		flags |= HAS_GLOBAL_STATS;
 }
 
 
@@ -513,6 +467,13 @@ void Processor::run(WorkSpace *ws) {
 			delete _dump;
 			_dump = nullptr;
 		}
+	}
+
+	// global statistics generation
+	if(hasGlobalStats() && ws->provides(GLOBAL_STAT_FEATURE)) {
+		auto gsi = GLOBAL_STAT_FEATURE.get(ws);
+		if(gsi->doesGlobalStats(*this))
+			dumpGlobalStats(gsi->out());
 	}
 
 	// record statistics
@@ -622,6 +583,28 @@ void Processor::dump(WorkSpace *ws, Output& out) {
 
 
 /**
+ * Function called to dump global statistics of the processor.
+ *
+ * The dumped value are formatted on a line basis and each line msu have the
+ * form `context/key=value`. In addition, line ends with `#` that allows to
+ * put a comment until the end of line.
+ *
+ * Typically, a cache analysis could be:
+ *
+ * ```
+ * icache/accesses=123
+ * icache/hits=50
+ * icache/misses=73
+ * ```
+ *
+ * @param out	Output to dump to.
+ */
+void Processor::dumpGlobalStats(Output& out) {
+
+}
+
+
+/**
  * Method called after registration requirements
  * to support dynamic requirements. As a default, do nothing.
  * @param ws	Current workspace.
@@ -702,6 +685,7 @@ p::id<elm::io::OutStream *>& Processor::OUTPUT = otawa::OUTPUT;
  * @deprecated
  */
 p::id<elm::io::OutStream *>& Processor::LOG = otawa::LOG;
+
 
 
 /**
@@ -793,48 +777,28 @@ p::id<elm::io::OutStream *> DUMP_STREAM("otawa::DUMP_STREAM", nullptr);
 
 
 /**
- * Usually called from a processor constructor, this method records a
- * required feature for the work of the current processor.
- * @param feature	Required feature.
+ * Processor configuration to enable/disable dumping global statistics.
+ * @ingroup proc
  */
-void Processor::require(const AbstractFeature& feature) {
-	ASSERTP(!isPrepared(), "require() must only be called in constructor or in prepare()");
-	if(!isAllocated()) {
-		_reg = new CustomRegistration(*_reg);
-		flags |= IS_ALLOCATED;
-	}
-	_reg->_feats.add(FeatureUsage(FeatureUsage::require, feature));
-}
-
+p::id<bool> GLOBAL_STATS("oatwa::GLOBAL_STATS");
 
 /**
- * Usually called from a processor constructor, this method records a feature
- * invalidated by the work of the current processor.
- * @param feature	Invalidated feature.
+ * Processor configuration to select which code processor dump global statistics.
+ * @ingroup proc
  */
-void Processor::invalidate(const AbstractFeature& feature) {
-	ASSERTP(!isPrepared(), "invalidate() must only be called in constructor or in prepare()");
-	if(!isAllocated()) {
-		_reg = new CustomRegistration(*_reg);
-		flags |= IS_ALLOCATED;
-	}
-	_reg->_feats.add(FeatureUsage(FeatureUsage::invalidate, feature));
-}
-
+p::id<string> GLOBAL_STATS_FOR("otawa::GLOBAL_STATS_FOR");
 
 /**
- * Usually called from a processor constructor, this method records a feature
- * as used by the work of the current processor.
- * @param feature	Used feature.
+ * Processor configuration to select where to dump global statistics.
+ * @ingroup proc
  */
-void Processor::use(const AbstractFeature& feature) {
-	ASSERTP(!isPrepared(), "use() must only be called in constructor or in prepare()");
-	if(!isAllocated()) {
-		_reg = new CustomRegistration(*_reg);
-		flags |= IS_ALLOCATED;
-	}
-	_reg->_feats.add(FeatureUsage(FeatureUsage::use, feature));
-}
+p::id<string> GLOBAL_STATS_TO("otawa::GLOBAL_STATS_TO");
+
+/**
+ * Record the stream used to output global statistics.
+ * @ingroup proc
+ */
+p::id<io::OutStream *> GLOBAL_STATS_STREAM("otawa::GLOBAL_STATS_STREAM");
 
 
 /**
@@ -847,21 +811,6 @@ void Processor::use(const AbstractFeature& feature) {
  */
 void *Processor::interfaceFor(const AbstractFeature& feature) {
 	throw ProcessorException(*this, _ << "interface for " << feature.name() << " not implemented!");
-}
-
-
-/**
- * Usually called from a processor constructor, this method records a feature
- * provided by the work of the current processor.
- * @param feature	Provided feature.
- */
-void Processor::provide(const AbstractFeature& feature) {
-	ASSERTP(!isPrepared(), "provide() must only be called in constructor or in prepare()");
-	if(!isAllocated()) {
-		_reg = new CustomRegistration(*_reg);
-		flags |= IS_ALLOCATED;
-	}
-	_reg->_feats.add(FeatureUsage(FeatureUsage::provide, feature));
 }
 
 
@@ -1015,9 +964,7 @@ Processor& Processor::null = _null;
 
 /**
  */
-NullProcessor::NullProcessor(void):
-	Processor("otawa::NullProcessor", Version(1, 0, 0))
-{
+NullProcessor::NullProcessor(void){
 }
 
 
@@ -1035,9 +982,7 @@ void NoProcessor::processWorkSpace(WorkSpace *fw) {
 
 
 ///
-NoProcessor::NoProcessor():
-	Processor("otawa::NoProcessor", Version(1, 0, 0))
-{
+NoProcessor::NoProcessor(){
 }
 
 /**
@@ -1047,7 +992,7 @@ NoProcessor::NoProcessor():
  * without default processor.
  * @ingroup proc
  */
- 
+
 ///
 String NoProcessorException::message() {
 	return "no processor defined for this feature";
@@ -1158,5 +1103,113 @@ Progress& Progress::null = null_progress;
  * @param info	Current step information.
  */
 
+
+
+/**
+ * @class GlobStatsInterface
+ * Interface providing information avout processors supporting global
+ * statistics dumping.
+ * @ingroup proc
+ */
+
+///
+GlobStatsInterface::~GlobStatsInterface() {}
+
+/**
+ * @fn io::Output& GlobStatsInterface::out();
+ * Get the output to use for dumping global statistics.
+ * @return	Output to use.
+ */
+
+/**
+ * @fn bool GlobStatsInterface::doesGlobalStats(Processor& proc) const;
+ * Test if the provided processor has to perform global statistics dumping.
+ * @param proc	Processor to test.
+ * @return		True if it does, false else.
+ */
+
+
+
+/**
+ * Provideds resource for global Statistics dumping.
+ * @ingroup proc
+ */
+class GlobalStatsProvider: public Processor, public GlobStatsInterface {
+public:
+	static p::declare reg;
+
+	GlobalStatsProvider(): Processor(reg), _stream(nullptr) {}
+
+	///
+	void *interfaceFor(const AbstractFeature &feature) override {
+		if(&feature == &GLOBAL_STAT_FEATURE)
+			return static_cast<GlobStatsInterface *>(this);
+		else
+			return Processor::interfaceFor(feature);
+	}
+
+	///
+	io::Output &out() override {
+		return _out;
+	}
+
+	///
+	bool doesGlobalStats(Processor &proc) const override {
+		return _doing.isEmpty() || _doing.contains(proc.name());
+	}
+
+	///
+	void configure(const PropList &props) override {
+		Processor::configure(props);
+		bool enabled = GLOBAL_STATS(props);
+		for(auto& proc: GLOBAL_STATS_FOR.all(props)) {
+			enabled = true;
+			_doing.add(proc);
+		}
+		if(enabled)
+			_to = GLOBAL_STATS_TO(props);
+	}
+
+protected:
+
+	///
+	void processWorkSpace(WorkSpace *ws) override {
+		if(!_to.isEmpty())
+			_stream = _to.write();
+	}
+
+	///
+	void destroy(WorkSpace * ws) override {
+		if(_stream != nullptr) {
+			delete _stream;
+			_stream = nullptr;
+		}
+	}
+
+private:
+	io::Output _out;
+	sys::Path _to;
+	Vector<string> _doing;
+	io::OutStream *_stream;
+};
+
+
+p::declare GlobalStatsProvider::reg =
+	p::init("otawa::GlobalStatsProvider", Version(1, 0, 0))
+	.make<GlobalStatsProvider>()
+	.provide(GLOBAL_STAT_FEATURE);
+
+/**
+ * Feature ensuring that all resources to perform global statistics dumping
+ * are available.
+ *
+ * Configuration: @ref GLOBAL_STATS_FOR, @ref GLOBAL_STATS, @ref GLOBAL_STATS_TO
+ *
+ * Processors: @ref GlobalStatsProvider
+ *
+ * @ingroup proc
+ */
+p::interfaced_feature<GlobStatsInterface> GLOBAL_STAT_FEATURE("otawa::GLOBAL_STAT_FEATURE",
+	p::make<GlobalStatsProvider>());
 
 } // otawa

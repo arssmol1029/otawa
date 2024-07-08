@@ -75,12 +75,16 @@ Identifier<bool> LBLOCK_ISFIRST("otawa::LBLOCK_ISFIRST", false);
  * none
  */
 
-FirstLastBuilder::FirstLastBuilder(void) : CFGProcessor("otawa::FirstLastBuilder", Version(1, 0, 0)) {
-	require(DOMINANCE_FEATURE);
-	require(LOOP_HEADERS_FEATURE);
-	require(LOOP_INFO_FEATURE);
-	require(cache::COLLECTED_LBLOCKS_FEATURE);
-	provide(ICACHE_FIRSTLAST_FEATURE);
+p::declare FirstLastBuilder::reg = p::init("otawa::FirstLastBuilder", Version(1, 1, 0))
+	.extend<CFGProcessor>()
+	.make<FirstLastBuilder>()
+	.require(DOMINANCE_FEATURE)
+	.require(LOOP_HEADERS_FEATURE)
+	.require(LOOP_INFO_FEATURE)
+	.require(cache::COLLECTED_LBLOCKS_FEATURE)
+	.provide(ICACHE_FIRSTLAST_FEATURE);
+
+FirstLastBuilder::FirstLastBuilder(p::declare& r) : CFGProcessor(r) {
 }
 
 void FirstLastBuilder::processCFG(WorkSpace *fw, CFG *cfg) {

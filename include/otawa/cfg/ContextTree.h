@@ -4,7 +4,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2005-07, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -16,7 +16,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 #ifndef OTAWA_CONTEXT_TREE_H
@@ -45,14 +45,14 @@ public:
 		FUNCTION,
 		LOOP
 	} kind_t;
-	
+
 private:
 	kind_t _kind;
 	BasicBlock *_bb;
 	CFG *_cfg;
 	elm::Vector<Block *> _bbs;
 	elm::Vector<ContextTree *> _children;
-	
+
 	ContextTree *_parent;
 	ContextTree(BasicBlock *bb, CFG *cfg, ContextTree *parent);
 	void addChild(ContextTree *tree);
@@ -68,13 +68,13 @@ public:
 	inline ContextTree *parent(void) const;
 	inline bool isChildOf(const ContextTree *ct);
 	ContextTree *enclosingFunction(void);
-	
+
 	// ChildrenIterator class
 	class ChildrenIterator: public Vector<ContextTree *>::Iter {
 	public:
 		inline ChildrenIterator(ContextTree *tree);
 	};
-	
+
 	// BBIterator class
 	class BlockIterator: public Vector<Block *>::Iter {
 	public:
@@ -87,28 +87,30 @@ public:
 // ContextTreeBuilder class
 class ContextTreeBuilder: public Processor {
 public:
-	ContextTreeBuilder(void);
+	static p::declare reg;
+	ContextTreeBuilder(p::declare& r = reg);
 protected:
-	virtual void processWorkSpace(WorkSpace *fw);
+	void processWorkSpace(WorkSpace *fw) override;
 };
 
 
 // ContextTreeByCFGBuilder class
 class ContextTreeByCFGBuilder: public CFGProcessor {
 public:
-	ContextTreeByCFGBuilder(void);
+	static p::declare reg;
+	ContextTreeByCFGBuilder(p::declare& r = reg);
 protected:
-	virtual void processCFG(WorkSpace *fw, CFG *cfg);
+	void processCFG(WorkSpace *fw, CFG *cfg) override;
 	bool fst;
 };
 
 // Features
-extern Feature<ContextTreeBuilder> CONTEXT_TREE_FEATURE;
-extern Feature<ContextTreeByCFGBuilder> CONTEXT_TREE_BY_CFG_FEATURE;
+extern p::feature CONTEXT_TREE_FEATURE;
+extern p::feature CONTEXT_TREE_BY_CFG_FEATURE;
 
 // Identifiers
-extern Identifier<ContextTree *> CONTEXT_TREE;
-extern Identifier<ContextTree *> OWNER_CONTEXT_TREE;
+extern p::id<ContextTree *> CONTEXT_TREE;
+extern p::id<ContextTree *> OWNER_CONTEXT_TREE;
 
 
 
@@ -150,7 +152,7 @@ inline ContextTree::ChildrenIterator::ChildrenIterator(ContextTree *tree)
 inline Output& operator<<(Output& out, ContextTree *ct) {
 	out << "context_tree(" << (void *)ct << ")";
 	return out;
-} 
+}
 
 }	// otawa
 

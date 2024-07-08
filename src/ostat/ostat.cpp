@@ -25,6 +25,7 @@
 #include <otawa/cfg.h>
 #include <elm/options.h>
 #include <otawa/cfg/features.h>
+#include <otawa/proc/features.h>
 
 using namespace otawa;
 using namespace elm;
@@ -33,26 +34,26 @@ using namespace elm;
 /**
  * @addtogroup commands
  * @section ostat ostat Command
- * 
+ *
  * OStat displays some statistics - average, maximum - about a binary file:
  * @li basic block count,
  * @li basic block sizes,
  * @li memory access instructions count,
  * @li branch instructions count.
- * 
+ *
  * @par SYNTAX
  * @code
  * $ ostat binary_file function1 function2 ...
  * @endcode
- * 
+ *
  * OStat displays statistics about the given binary file for the requested
  * functions. If no function is provided, the @e main() function is used.
- * 
+ *
  * Options consists of :
  * @li -t: scan the full calling tree whose root is the processed function,
  * @li -s: display statistics in short form (no more information labels),
  * @li -o: display overall statistics including all processed functions.
- * 
+ *
  * @par Example
  * @code
  * $ ostat crc
@@ -74,20 +75,20 @@ public:
 
 	virtual ~Statistics(void) { }
 
-	inline long long bbCount(void) const { return bb_cnt; };
-	
+	inline t::int64 bbCount(void) const { return bb_cnt; };
+
 	inline int instCount(void) const { return inst_cnt; };
 	inline double averageInstCount(void) const { return (double)inst_cnt / bb_cnt; };
-	inline long long maxInstCount(void) const { return inst_max; };
-	
-	inline long long memAccessCount(void) const { return mem_cnt; };
+	inline t::int64 maxInstCount(void) const { return inst_max; };
+
+	inline t::int64 memAccessCount(void) const { return mem_cnt; };
 	inline double averageMemAccessCount(void) const { return (double)mem_cnt / bb_cnt; };
-	inline long long maxMemAccessCount(void) const { return mem_max; };
+	inline t::int64 maxMemAccessCount(void) const { return mem_max; };
 	inline double memAccessRatio(void) const { return (double)mem_cnt * 100 / inst_cnt; }
-	
-	inline long long branchCount(void) const { return bra_cnt; };
+
+	inline t::int64 branchCount(void) const { return bra_cnt; };
 	inline double averageBranchCount(void) const { return (double)bra_cnt / bb_cnt; };
-	inline long long maxBranchCount(void) const { return bra_max; };
+	inline t::int64 maxBranchCount(void) const { return bra_max; };
 	inline double branchRatio(void) const { return (double)bra_cnt * 100 / inst_cnt; }
 
 	void addBB(Block *b) {
@@ -98,9 +99,9 @@ public:
 		BasicBlock *bb = b->toBasic();
 
 		// initialize statistics
-		long long insts = 0;
-		long long mems = 0;
-		long long bras = 0;
+		t::int64 insts = 0;
+		t::int64 mems = 0;
+		t::int64 bras = 0;
 		bb_cnt++;
 
 		// Count instructions
@@ -182,13 +183,13 @@ protected:
 	virtual void printLabel(io::Output& out = cout) { }
 	virtual void printShortLabel(io::Output& out = cout) { }
 
-	long long bb_cnt;
-	long long inst_cnt;
-	long long inst_max;
-	long long mem_cnt;
-	long long mem_max;
-	long long bra_cnt;
-	long long bra_max;
+	t::int64 bb_cnt;
+	t::int64 inst_cnt;
+	t::int64 inst_max;
+	t::int64 mem_cnt;
+	t::int64 mem_max;
+	t::int64 bra_cnt;
+	t::int64 bra_max;
 };
 
 
@@ -235,62 +236,79 @@ class Command: public Application {
 	CFGInfo *info;
 public:
 	Command(void):
-		Application(
-			"ostat",
-			Version(1, 0, 1),
-			"Compute statistics on a binary file.\nIf no function name is given, the main() function is used.",
-			"Hugues Casse <casse@irit.fr>",
-			"Copyright (c) 2006, IRIT-UPS France"),
+		Application(Make("ostat", Version(1, 0, 1))
+			.description("Compute statistics on a binary file.\nIf no function name is given, the main() function is used.")
+			.author("Hugues Casse <casse@irit.fr>")
+			.copyright("Copyright (c) 2006, IRIT-UPS France")
+		),
 		tree_option(option::SwitchOption::Make(*this).cmd("-t").cmd("--tree").description("Scan the whole calling tree.")),
 		short_option(option::SwitchOption::Make(*this).cmd("-s").cmd("--short").description("Perform short display.")),
-		overall_option(option::SwitchOption::Make(*this).cmd("-o").cmd("--overall").description("Display only overall statistics."))
+		overall_option(option::SwitchOption::Make(*this).cmd("-o").cmd("--overall").description("Display only overall statistics.")),
+		cfg(option::SwitchOption::Make(*this).cmd("-g").cmd("--cfg-stats").help("Display CFG statistics."))
 	{ }
 
-	virtual void work(const string &entry, PropList &props) {
-		require(COLLECTED_CFG_FEATURE);
-		const CFGCollection *coll = otawa::INVOLVED_CFGS(workspace());
-		collect(coll->get(0));
-		if(*tree_option)
-			for(int i = 1; i < coll->count(); i++)
-				collect(coll->get(i));
+	void work(const string &entry, PropList &props) override {
+		if(cfg) {
+			GLOBAL_STATS(props) = true;
+			GLOBAL_STATS_FOR(props).add("otawa::CFGProvider");
+			require(COLLECTED_CFG_FEATURE);
+		}
+		else {
+			require(COLLECTED_CFG_FEATURE);
+			auto *coll = COLLECTED_CFG_FEATURE.get(workspace());
+			collect(coll->get(0));
+			if(*tree_option)
+				for(int i = 1; i < coll->count(); i++)
+					collect(coll->get(i));
+		}
 	}
 
-	virtual void work(PropList &props) {
+	void work(PropList &props) override {
 		Application::work(props);
-		StatAccumulator accu;
 
-		// print header if needed
-		if(*short_option)
-			accu.printHeader();
-
-		// display the statistics
-		bool fst = true;
-		for(HashMap<Address, Statistics *>::Iter it(stats); it(); it++) {
-
-			// accumulate if needed
-			if(*overall_option)
-				accu.add(**it);
-
-			// blank line
-			if(!*short_option && !fst)
-				cout << '\n';
-			else
-				fst = false;
-
-			// display the statistics
-			if(*short_option)
-				it->printShort();
-			else
-				it->print();
+		// CFG case
+		if(cfg) {
+			GLOBAL_STATS(props) = true;
+			GLOBAL_STATS_FOR(props).add("otawa::CFGProvider");
 		}
 
-		// display the total if needed
-		if(*overall_option) {
+		// Instruction cas
+		else {
+			StatAccumulator accu;
+
+			// print header if needed
 			if(*short_option)
-				accu.printShort();
-			else {
-				cout << '\n';
-				accu.print();
+				accu.printHeader();
+
+			// display the statistics
+			bool fst = true;
+			for(HashMap<Address, Statistics *>::Iter it(stats); it(); it++) {
+
+				// accumulate if needed
+				if(*overall_option)
+					accu.add(**it);
+
+				// blank line
+				if(!*short_option && !fst)
+					cout << '\n';
+				else
+					fst = false;
+
+				// display the statistics
+				if(*short_option)
+					it->printShort();
+				else
+					it->print();
+			}
+
+			// display the total if needed
+			if(*overall_option) {
+				if(*short_option)
+					accu.printShort();
+				else {
+					cout << '\n';
+					accu.print();
+				}
 			}
 		}
 	}
@@ -305,7 +323,7 @@ private:
 		stats.put(cfg->address(), s);
 	}
 
-	option::SwitchOption tree_option, short_option, overall_option;
+	option::SwitchOption tree_option, short_option, overall_option, cfg;
 	HashMap<Address, Statistics *> stats;
 };
 

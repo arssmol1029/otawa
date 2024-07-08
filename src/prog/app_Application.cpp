@@ -23,6 +23,7 @@
 #include <elm/sys/System.h>
 #include <otawa/app/Application.h>
 #include <otawa/cfgio/Output.h>
+#include <otawa/proc/features.h>
 #include <otawa/proc/ProcessorPlugin.h>
 #include <otawa/stats/features.h>
 #include <otawa/util/SymAddress.h>
@@ -298,7 +299,10 @@ Application::Application(const Make& make):
 	record_stats(option::SwitchOption::Make(this).cmd("--stats").help("outputs available statistics in work directory")),
 	log_for(option::ListOption<string>::Make(this).cmd("--log-for").help("only apply logging to the given processor")),
 	dump_for(option::ListOption<string>::Make(this).cmd("--dump-for").help("dump results of the named analyzes").arg("ANALYSIS NAME")),
-	view(option::SwitchOption::Make(*this).cmd("-W").cmd("--views").description("Dump views of the executable.")),
+	view(option::SwitchOption::Make(*this).cmd("-W").cmd("--views").description("dump views of the executable.")),
+	global_stats(option::SwitchOption::Make(*this).cmd("--global-stats").help("generate global statistics.")),
+	global_stats_for(option::ListOption<string>::Make(this).cmd("--global-stats-for").arg("PROCESSOR_NAME").help("generate global stats for the processor.")),
+	global_stats_to(option::Value<string>::Make(this).cmd("--global-stats-to").arg("PATH").help("generate global stats to this file")),
 	log_level(*this),
 	props2(0),
 	ws(0)
@@ -363,6 +367,14 @@ void Application::run() {
 			DUMP_TO(props) = dump_to;
 		for(auto name: dump_for)
 			DUMP_FOR(props).add(name);
+
+		// process global stats
+		if(global_stats)
+			GLOBAL_STATS(props) = true;
+		if(global_stats_to)
+			GLOBAL_STATS_TO(props) = global_stats_to;
+		for(auto name: global_stats_for)
+			GLOBAL_STATS_FOR(props).add(name);
 
 		// process the sets
 		bool failed = false;

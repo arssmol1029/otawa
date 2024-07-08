@@ -16,10 +16,16 @@ using namespace otawa;
  */
 Identifier<int> SimpleDisplayer::OFFSET("", -1);
 
+///
+p::declare SimpleDisplayer::reg =
+	p::init("SimpleDisplayer", Version(1, 1, 0))
+	.extend<Displayer>()
+	.make<SimpleDisplayer>()
+	.require(otawa::COLLECTED_CFG_FEATURE);
+
 /**
  */
-SimpleDisplayer::SimpleDisplayer(void): Displayer("SimpleDisplayer", Version(1, 0, 0)), cfg_cnt(0) {
-	require(otawa::COLLECTED_CFG_FEATURE);
+SimpleDisplayer::SimpleDisplayer(p::declare& r): Displayer(r), cfg_cnt(0) {
 }
 
 /**
