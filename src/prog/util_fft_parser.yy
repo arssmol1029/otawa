@@ -1,5 +1,4 @@
 /*
- *	$Id$
  *	F4 parser
  *
  *	This file is part of OTAWA
@@ -215,7 +214,7 @@ count:
 			if(loop_min >= 0)
 				loader->onError(elm::_ << "several 'min' specifications");
 			else
-				loop_min = $2;			
+				loop_min = $2;
 		}
 ;
 
@@ -273,7 +272,7 @@ step:	full_address
 |		'@' full_address
 			{ path.push(otawa::ContextualStep::CALL, *$2); delete $2; }
 |		STRING '@' full_address
-			{ path.push(otawa::ContextualStep::CALL, *$3); delete $3; }			
+			{ path.push(otawa::ContextualStep::CALL, *$3); delete $3; }
 ;
 
 path:

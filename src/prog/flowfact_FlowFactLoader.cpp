@@ -436,6 +436,17 @@ extern int fft_line;
  * Force the instruction matching the address to be processed as a call control
  * whatever its former kind is: not a control at all, a return or a simple branch.
  *
+ * @li <b><tt>register NAME = VALUE ;</tt></b> @n
+ * Fix the VALUE of register NAME at the the beginning of the task. VALUE may be
+ * an ADDRESS, an interval [low, high] or a triple (b, n, s) representing values
+ * of the form b + i*s with 0 <= i <= n.
+ *
+ * @li <b><tt>memory ADDRESS = VALUE ;</tt></b> @n
+ * Fix the VALUE at ADDRESS at the beginning of the task. VALUE may be
+ * an ADDRESS, an interval [low, high] or a triple (b, n, s) representing values
+ * of the form b + i*s with 0 <= i <= n.
+ *
+ *
  * @par Syntactic items
  *
  * COUNT may be a combination of:
@@ -568,14 +579,14 @@ FlowFactLoader::FlowFactLoader(p::declare& r):
 	Processor(r),
 	_fw(0),
 	checksummed(false),
-	
-	
+
+
 	mandatory(false),
 	lines_available(false),
 	state(0),
 	lib(false),
-	
-	currentCteNum(0),  
+
+	currentCteNum(0),
 	numOfEdgeIntoCurrentCte(0),
 	intoConflictPath(false)
 {
@@ -850,13 +861,13 @@ int FlowFactLoader::containsNotALL(xom::Element *element){
  * @param ...count	Bound on the loop iterations.
  */
 void FlowFactLoader::onInfeasablePath(  address_t addr,  const ContextualPath& path) {
-	Address firtElement =addr;  
+	Address firtElement =addr;
 	// find the instruction
 	Inst *inst = workSpace()->process()->findInstAt(firtElement);
 	if(!inst)
 		onError(_ << "unmarked instruction because instruction at " << firtElement << " not found");
-		
-		// put the infeasable path  
+
+		// put the infeasable path
 		++currentCteNum;
 		numListOfUnclosedPath.push(currentCteNum);
 		numOfEdgeIntoCurrentCte=0;
@@ -865,7 +876,7 @@ void FlowFactLoader::onInfeasablePath(  address_t addr,  const ContextualPath& p
 		else ff->addConflictToPath( currentCteNum) ;
 		path.ref(INFEASABLE_PATH, inst) = ff;
 	}
- 
+
 /**
  * Load a memory range instruction.
  * @param iaddr		Instruction address.
@@ -1275,14 +1286,14 @@ void FlowFactLoader::onUnknownMultiCall(Address control) {
 	onError(_ << "undefined targets for multi-call at " << control);
 }
 
-/** 
+/**
  * Scan a not_all XML element.
  * @param element	... element
  * @param cpath		contextual path
  */
- 
+
 void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
-	
+
 	    EdgeInfoOfConflict * edgeInfo = new EdgeInfoOfConflict();
 	    //LockPtr<EdgeInfoOfConflict> edgeInfo(new EdgeInfoOfConflict());
 		String countSrcStr = edge->getAttributeValue("src").value();
@@ -1295,12 +1306,12 @@ void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
 
 		unsigned int source = 0, dest = 0;
 		sscanf(countSrcStr.chars(), "%x", &source);
-		sscanf(countDstStr.chars(), "%x", &dest);			
+		sscanf(countDstStr.chars(), "%x", &dest);
  		if(source) {
-			edgeInfo->setSource( MemArea(source, 4).address());	
-			 
+			edgeInfo->setSource( MemArea(source, 4).address());
+
 			numOfEdgeIntoCurrentCte++;
-			edgeInfo->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));			 
+			edgeInfo->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));
 			if(dest) {
 				edgeInfo->setTarget(MemArea(dest, 4).address());
 				// Find the instruction
@@ -1308,28 +1319,28 @@ void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
 				if(!inst)
 					onError(_ << " no instruction at  " << edgeInfo->getSource() << ".");
 				LockPtr<ListOfEdgeConflict > max  = cpath(EDGE_OF_INFEASABLE_PATH_I, inst);
-				
+
  				int trouve =false;
-				for(int k55=0;max &&!trouve && k55<max->length();k55++){	
-						LockPtr<EdgeInfoOfConflict> ct  = max->get(k55); //->item(k55);  
-						if (ct->getSource() == edgeInfo->getSource() && edgeInfo->getTarget()  == ct->getTarget() ) { 
+				for(int k55=0;max &&!trouve && k55<max->length();k55++){
+						LockPtr<EdgeInfoOfConflict> ct  = max->get(k55); //->item(k55);
+						if (ct->getSource() == edgeInfo->getSource() && edgeInfo->getTarget()  == ct->getTarget() ) {
 							trouve=true;
-							 
+
 							ct->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));
-						 
-							cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max; 
+
+							cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max;
 						}
-				}		
+				}
 				if (!trouve){
 					if (!max) max = new ListOfEdgeConflict();
 
 					max->push(edgeInfo);
-					cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max; 
-				}		
+					cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max;
+				}
 			}
-		}  				 
-} 
-	
+		}
+}
+
 
 /**
  * Load the flow facts from an XML file.
@@ -1424,34 +1435,34 @@ void FlowFactLoader::scanXBody(xom::Element *body, ContextualPath& cpath) {
 				scanRegSet(element, state);
 			else if(name == "state")
 				scanXState(element);
-			else if(name == "not-all") 	{		 	
+			else if(name == "not-all") 	{
 					if (intoConflictPath)  {
 						onWarning(_ << " Error of ffx not all into not all: " << xline(element));
 						return;
 					}
-					else  scanXNotAll(element, cpath);  
+					else  scanXNotAll(element, cpath);
 			}
-			else if (name == "iteration") { 
+			else if (name == "iteration") {
 						scanXContent( element,   cpath);
 				}
-			else	 if(intoConflictPath&&name == "edge") 	{	 				
-					 scanEdge(element, cpath); 
-			} 
+			else	 if(intoConflictPath&&name == "edge") 	{
+					 scanEdge(element, cpath);
+			}
 			else
 				warn(_ << "garbage at \"" << xline(child) << "\"");
 		}
 	}
 }
 
-			
+
 void FlowFactLoader::scanXNotAll(xom::Element *element, ContextualPath& cpath){
- 	 
+
  	intoConflictPath = true;
  	if (element->getAttributeValue("seq").value() == "true"){
 		currentCteNum++;
 		numOfEdgeIntoCurrentCte=0;
 		scanXContent( element,   cpath);
-	} 
+	}
  	intoConflictPath = false;
 }
 
@@ -1828,23 +1839,23 @@ void FlowFactLoader::scanXFun(xom::Element *element, ContextualPath& path) {
 
 	// push the context
 	path.push(ContextualStep::FUNCTION, addr);
-	
+
 	// infeasible path support
 	int nb =containsNotALL	 (element);
 	if (nb>0) {
 		if (!intoConflictPath) {
 			if (!numListOfUnclosedPath.isEmpty() && !addr.isNull() ){
 							 LockPtr<ListOfEndConflict>  ff  = path(INFEASABLE_PATH_END, inst);
-							if (!numListOfUnclosedPath.isEmpty() && !ff) /* new vector*/ 
+							if (!numListOfUnclosedPath.isEmpty() && !ff) /* new vector*/
 								 ff =  new ListOfEndConflict();
-								 
+
 							while(!numListOfUnclosedPath.isEmpty() ){
 								int numOfUnclosedPath=numListOfUnclosedPath.pop();
 								ff->push(numOfUnclosedPath);
 							}
 							path.ref(INFEASABLE_PATH_END, inst) = ff;
-						
-						 
+
+
 					}
 			numListOfUnclosedPath.clear();
 		}
@@ -1854,7 +1865,7 @@ void FlowFactLoader::scanXFun(xom::Element *element, ContextualPath& path) {
 	    currentCteNum=num;
 	    numOfEdgeIntoCurrentCte=nbE;
 	}
-	
+
 
 	// scan the content
 	scanXContent(element, path);
@@ -1926,10 +1937,10 @@ void FlowFactLoader::scanXCall(xom::Element *element, ContextualPath& path) {
 }
 
 
- 
-void  FlowFactLoader::getQualifierAnd(xom::Element * element, Inst *inst, int *nbPath, bool nextLoop, 
+
+void  FlowFactLoader::getQualifierAnd(xom::Element * element, Inst *inst, int *nbPath, bool nextLoop,
 ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
-	
+
 	for(int i = 0; i < element->getChildCount(); i++) {
 		xom::Node *child = element->getChild(i);
 		if(child->kind() == xom::Node::ELEMENT) {
@@ -1937,8 +1948,8 @@ ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
 			xom::String name = elt->getLocalName();
 			if(name == "loop")
 				getQualifierAnd(elt, inst, nbPath , true, path, infoLoop);
-			 
-			else if(name == "not-all") {		 				
+
+			else if(name == "not-all") {
 					*nbPath = * nbPath+1;
 					getQualifierAnd(elt, inst, nbPath , nextLoop, path, infoLoop);
 			}
@@ -1949,12 +1960,12 @@ ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
 					infoLoop.add(info);
 					getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop);
 			}
-			else  getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop); 
+			else  getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop);
 		}
 	}
 }
 
- 
+
 
 // context version
 void FlowFactLoader::scanXState(xom::Element *element, ContextualPath& path) {
@@ -2043,19 +2054,19 @@ void FlowFactLoader::scanXLoop(xom::Element *element, ContextualPath& path) {
 	// find info loop du conflic
 	LockPtr <ListOfLoopConflict > aaa= path.ref(LOOP_OF_INFEASABLE_PATH_I, inst) ;
 	if (!aaa) 	aaa = new ListOfLoopConflict();
-	
+
 	getQualifierAnd(element,   inst , &nbPath, false, path , *aaa);
- 
-	if (aaa->length() > 0)path(LOOP_OF_INFEASABLE_PATH_I, inst) = aaa;  
+
+	if (aaa->length() > 0)path(LOOP_OF_INFEASABLE_PATH_I, inst) = aaa;
     int nb =containsNotALL	 (element);
-	if (nb>0) { 
+	if (nb>0) {
 		int nbE = numOfEdgeIntoCurrentCte;
 		int num = currentCteNum;
 		for (int j=0; j<nb;j++) this->onInfeasablePath( inst->address(),   path);
 	    currentCteNum=num;
 	    numOfEdgeIntoCurrentCte = nbE;
-		 
-	} 	
+
+	}
 	if (aaa->length() == 0) {
 		// get the information
 		Option<long> max = scanBound(element, "maxcount");
@@ -2063,7 +2074,7 @@ void FlowFactLoader::scanXLoop(xom::Element *element, ContextualPath& path) {
 		Option<long> min = scanBound(element, "mincount");
 		if(!max && !total)
 			warn(_ << "loop exists at " <<  addr << " but no bound at " << xline(element));
-			
+
 		onLoop(addr, (max ? *max : -1), (total ? *total : -1), (min ? *min : -1), path);
 	}
  	//END ADD
@@ -2263,20 +2274,20 @@ void FlowFactLoader::scanXContent(xom::Element *element, ContextualPath& path) {
 			else if(name == "function")
 				this->scanXFun(element, path);
 			else if(name == "state")
-				scanXState(element, path);	
-			else if(name == "not-all") {		 				
+				scanXState(element, path);
+			else if(name == "not-all") {
 					if  (intoConflictPath) {
 						onWarning(_ << " Error of ffx not all into not all: " << xline(element));
 						return;
 					}
-					else this->scanXNotAll(element, path);  
+					else this->scanXNotAll(element, path);
 			}
 			else if (name == "iteration")
-			{ 
+			{
 					this->scanXContent( element,   path);
 			}
-			else if(intoConflictPath&&name == "edge") 	{	 				
-					scanEdge(element, path);  
+			else if(intoConflictPath&&name == "edge") 	{
+					scanEdge(element, path);
 			}
 		}
 	}
@@ -2603,7 +2614,7 @@ p::id<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
 
 /**
  * Put on an infeasable path begining and end mark
- * 
+ *
  *
  * @par Features
  * @li @ref FLOW_FACTS_FEATURE
@@ -2615,7 +2626,7 @@ p::id<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
 Identifier< LockPtr<ConflictOfPath  >> INFEASABLE_PATH("otawa::INFEASABLE_PATH",NULL);
 
 
-Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE_PATH_END", NULL);  
+Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE_PATH_END", NULL);
  /** Put on an infeasable path loop
  * Mark a loop that contains or is into an path constrain
  *
@@ -2627,12 +2638,12 @@ Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE
  * @ingroup ff
  */
 
- 
+
 Identifier <LockPtr <ListOfLoopConflict > >    LOOP_OF_INFEASABLE_PATH_I ("otawa::LOOP_OF_INFEASABLE_PATH_I", NULL) ;
- 
+
 /**
  * Put on an infeasable path edge
- * Mark a edge that  is into an path constrain  
+ * Mark a edge that  is into an path constrain
  *
  * @par Features
  * @li @ref FLOW_FACTS_FEATURE

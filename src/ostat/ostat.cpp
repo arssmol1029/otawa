@@ -21,7 +21,7 @@
 
 #include <elm/data/HashMap.h>
 #include <otawa/otawa.h>
-#include <otawa/app/Application.h>
+#include <otawa/app/CFGApplication.h>
 #include <otawa/cfg.h>
 #include <elm/options.h>
 #include <otawa/cfg/features.h>
@@ -231,12 +231,12 @@ protected:
 
 
 // Command class
-class Command: public Application {
+class Command: public CFGApplication {
 	WorkSpace *fw;
 	CFGInfo *info;
 public:
 	Command(void):
-		Application(Make("ostat", Version(1, 1, 0))
+		CFGApplication(Make("ostat", Version(1, 1, 0))
 			.description("Compute statistics on a binary file.\nIf no function name is given, the main() function is used.")
 			.author("Hugues Casse <casse@irit.fr>")
 			.copyright("Copyright (c) 2006, IRIT-UPS France")
@@ -250,7 +250,7 @@ public:
 	void work(const string &entry, PropList &props) override {
 		if(cfg) {
 			GLOBAL_STATS(props) = true;
-			GLOBAL_STATS_FOR(props).add("otawa::CFGProvider");
+			GLOBAL_STATS_FOR(props).add("otawa::CFGCollector");
 			require(COLLECTED_CFG_FEATURE);
 		}
 		else {
