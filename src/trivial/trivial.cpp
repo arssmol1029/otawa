@@ -152,10 +152,10 @@ protected:
 	}
 
 	virtual void processWorkSpace(WorkSpace *ws) {
-		LBlockSet **lblocks = LBLOCKS(ws);
+		cache::LBlockSet **lblocks = cache::LBLOCKS(ws);
 		ASSERT(lblocks);
 		for(int i = 0; i < cache->setCount(); i++)
-			for(LBlockSet::Iterator lb(*lblocks[i]); lb(); lb++)
+			for(cache::LBlockSet::Iterator lb(*lblocks[i]); lb(); lb++)
 				if(lb->bb()) {
 					var x(ipet::VAR(lb->bb()));
 					ot::time miss_t = mem->readTime(lb->address());

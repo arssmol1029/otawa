@@ -29,6 +29,9 @@
 
 namespace otawa {
 
+using LBlock = cache::LBlock;
+using LBlockSet = cache::LBlockSet;
+
 // ACS feature
 typedef enum fmlevel {
 		FML_INNER = 0,

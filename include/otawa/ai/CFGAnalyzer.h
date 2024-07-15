@@ -46,10 +46,14 @@ public:
 
 	void process();
 
-	inline State *before(Edge *e) { return states[e->source()->id()]; }
+	inline State *before(Edge *e) {
+		return states[e->source()->id()];
+	}
 	State *after(Edge *e);
 	State *before(Block *v);
-	inline State *after(Block *v)  { return states[v->id()]; }
+	inline State *after(Block *v)  {
+		return states[v->id()];
+	}
 	inline void release(State *s) { in_use.remove(s); }
 	inline void use(State *s) { in_use.add(s); }
 
@@ -64,11 +68,11 @@ public:
 	void setTrace(io::StructuredOutput& t);
 
 private:
-	
+
 	void beginTrace();
 	void endTrace();
 	void doTrace(Block *v, cstring type, State *s);
-	
+
 	Monitor& mon;
 	const CFGCollection *cfgs;
 	AllocArray<State *> states;

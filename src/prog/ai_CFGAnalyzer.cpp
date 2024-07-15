@@ -22,6 +22,7 @@
 #include <elm/data/ListQueue.h>
 #include <otawa/ai/CFGAnalyzer.h>
 #include <otawa/ai/RankedQueue.h>
+#include <elm/io/ansi.h>
 
 namespace otawa { namespace ai {
 
@@ -37,7 +38,7 @@ public:
 		}
 		return size;
 	}
-	
+
 	int flush(void) override {
 		if(buf.length() != 0) {
 			auto x = buf.toCString();
@@ -52,7 +53,7 @@ private:
 	StringBuffer buf;
 };
 
-	
+
 /**
  * @class State
  * This class is the opaque representation of a state in the abstract
@@ -235,24 +236,24 @@ void Domain::printTrace(State *s, io::StructuredOutput& out) {
  * @class CFGAnalyzer
  * This class implements an abstract interpretation applied to the
  * representation of the program as a set of CFG.
- * 
+ *
  * This analyzer works on a CFG G = <V, E, a> and computes the state s[v] for
  * each block of G:
  * * s[a] = s_init
  * * foreach v in V \ { a }, s[v] = U(v, J_{w->v in E} U(w->v, s[w]))
- * 
+ *
  * The following functions are provided by the domain:
  * * s_init -- initial value of the state before analysis,
  * * J(s1,s2) -- joins two abstract states s1 and s2,
  * * U(w->v, s) -- update the given state with the execution of edge w->v in E,
  * * U(v, s) -- update the given state with the execution of block v.
- * 
+ *
  * Therefore, the analyzer provides the following results:
  * * s^before_v  = J_{w->v in E} s[w]
  * * s^after_v = s[v]
  * * s^before_w->v = s[w]
  * * s^after_w->v = U(w->v, s[w])
- * 
+ *
  * @ingroup ai
  */
 
@@ -338,7 +339,8 @@ void CFGAnalyzer::process() {
 	while(todo) {
 		auto v = todo.get();
 		if(verbose) {
-			mon.log << "\tprocessing " << v << " (" << v->cfg()->label() << ")\n";
+			mon.log << io::BOLD << io::CYAN << "\tprocessing " << v
+					<< " (" << v->cfg()->label() << ")\n" << io::PLAIN;
 			if(verbose_inst)
 				dom.printCode(v, mon.log);
 		}
@@ -348,13 +350,14 @@ void CFGAnalyzer::process() {
 			auto c = v->toSynth();
 			if(c->callee() == nullptr) {
 				if(verbose)
-					mon.log << "\t\tcall to unknown reverting to T\n";
+					mon.log << io::ITALIC << "\t\tcall to unknown reverting to T\n" << io::PLAIN;
 				is = top;
 			}
 			else {
 				todo.put(c->callee()->entry());
 				if(verbose)
-					mon.log << "\t\tputting " << c->callee()->entry() << io::endl;
+					mon.log << io::BLUE << io::BOLD << "\t\tputting " << c->callee()->entry()
+						<< " (" << c->callee()->label() << ')' << io::PLAIN << io::endl;
 				continue;
 			}
 		}
@@ -368,7 +371,7 @@ void CFGAnalyzer::process() {
 				for(auto c: v->cfg()->callers())
 					for(auto e: c->inEdges()) {
 						if(verbose) {
-							mon.log << "\t\tbefore " << e << ": ";
+							mon.log << io::BOLD << io::RED << "\t\tbefore " << e << ": " << io::PLAIN;
 							dom.print(states[e->source()->id()], mon.log);
 							mon.log << io::endl;
 							if(verbose_inst)
@@ -376,7 +379,7 @@ void CFGAnalyzer::process() {
 						}
 						es = dom.update(e, states[e->source()->id()]);	// let the domain to account for calls
 						if(verbose) {
-							mon.log << "\t\tafter " << e << ": ";
+							mon.log << io::BOLD << io::GREEN << "\t\tafter " << e << ": " << io::PLAIN;
 							dom.print(es, mon.log);
 							mon.log << io::endl;
 						}
@@ -390,7 +393,7 @@ void CFGAnalyzer::process() {
 			is = bot;
 			for(auto e: v->inEdges()) {
 				if(verbose) {
-					mon.log << "\t\tbefore " << e << ": ";
+					mon.log << io::BOLD << io::RED <<  "\t\tbefore " << e << ": " << io::PLAIN;
 					dom.print(states[e->source()->id()], mon.log);
 					mon.log << io::endl;
 					if(verbose_inst)
@@ -398,14 +401,14 @@ void CFGAnalyzer::process() {
 				}
 				es = dom.update(e, states[e->source()->id()]);
 				if(verbose) {
-					mon.log << "\t\tafter " << e << ": ";
+					mon.log << io::BOLD << io::PLAIN << "\t\tafter " << e << ": " << io::PLAIN;
 					dom.print(es, mon.log);
 					mon.log << io::endl;
 				}
 				is = dom.join(is, es, e);
 			}
 			if(verbose) {
-				mon.log << "\t\tbefore " << v << ": ";
+				mon.log << io::RED << io::BOLD << "\t\tbefore " << v << ": " << io::PLAIN;
 				dom.print(is, mon.log);
 				mon.log << io::endl;
 			}
@@ -419,7 +422,7 @@ void CFGAnalyzer::process() {
 
 		// record the new value
 		if(verbose) {
-			mon.log << "\t\tafter " << v << ": ";
+			mon.log << io::RED << io::BOLD << "\t\tafter " << v << ": " << io::PLAIN;
 			dom.print(is, mon.log);
 			mon.log << io::endl;
 		}
@@ -433,18 +436,18 @@ void CFGAnalyzer::process() {
 					for(auto e: c->outEdges()) {
 						todo.put(e->sink());
 						if(verbose)
-							mon.log << "\t\tput " << e->sink() << io::endl;
+							mon.log << io::BOLD << io::BLUE << "\t\tput " << e->sink() << io::PLAIN << io::endl;
 					}
 				}
 			else
 				for(auto e: v->outEdges()) {
 					todo.put(e->sink());
 					if(verbose)
-						mon.log << "\t\tput " << e->sink() << io::endl;
+						mon.log << io::BOLD << io::BLUE << "\t\tput " << e->sink() << io::PLAIN << io::endl;
 				}
 		}
 	}
-	
+
 	if(trace != nullptr) {
 		endTrace();
 		trace = nullptr;
@@ -460,7 +463,7 @@ void CFGAnalyzer::beginTrace() {
 	Restructurer res(*trace);
 	io::Output out(res);
 	trace->beginMap();
-	
+
 	// output CFGs
 	trace->key("program");
 	trace->beginList();
@@ -468,7 +471,7 @@ void CFGAnalyzer::beginTrace() {
 		trace->beginMap();
 		trace->key("label"); trace->write(g->name());
 		trace->key("id"); trace->write(g->index());
-		
+
 		// output blocks
 		trace->key("blocks");
 		trace->beginList();
@@ -488,7 +491,7 @@ void CFGAnalyzer::beginTrace() {
 			trace->endMap();
 		}
 		trace->endList();
-		
+
 		// output edges
 		trace->key("edges");
 		trace->beginList();
@@ -504,7 +507,7 @@ void CFGAnalyzer::beginTrace() {
 		trace->endMap();
 	}
 	trace->endList();
-	
+
 	// start outputting the analysis
 	trace->key("analysis");
 	trace->beginList();

@@ -31,6 +31,7 @@
 #include <elm/io/OutFileStream.h>
 #include <otawa/ipet.h>
 #include <otawa/cache/cat2/CachePenalty.h>
+#include <otawa/cache/features.h>
 
 using namespace otawa::cache;
 
@@ -43,7 +44,7 @@ namespace otawa {
 
     	LBlockManager(void): bb(0), lbs(0), i(0) { }
 
-    	category_t next(BasicBlock *ibb, Inst *inst) {
+    	cache::category_t next(BasicBlock *ibb, Inst *inst) {
 
     		// perform initialization for a new bb
     		if(ibb != bb) {
@@ -73,7 +74,7 @@ namespace otawa {
     	int i;
     };
 
-    
+
     // -- class PathContext --------------------------------------------------------------------------------
     class PathContext{
     private:
@@ -189,7 +190,7 @@ namespace otawa {
 		void analyzePathContext(PathContext *ctxt, int context_index);
 		int analyzeTimingContext(G* graph, TimingContext *NC_ctxt, TimingContext *FM_ctxt);
 		void outputGraph(G* graph, int bb_number, int context_number, int case_number, const string& info = "");
-    
+
     };
 	// -- GraphBBTime ------------------------------------------------------------------------------------------
 
@@ -209,7 +210,7 @@ namespace otawa {
 	}
 
 	/*template <class G>
-		GraphBBTime<G>::GraphBBTime(const PropList& props) 
+		GraphBBTime<G>::GraphBBTime(const PropList& props)
 		: BBProcessor() {
 		_graphs_dir_name = GRAPHS_OUTPUT_DIRECTORY(props);
 		if (!_graphs_dir_name.isEmpty())
@@ -220,9 +221,9 @@ namespace otawa {
 		if (CACHE_CONFIG_PATH(props)){
 			_do_consider_icache = true;
 		}
-		else 
+		else
 			_do_consider_icache = false;
-   
+
 		_props = props;
 		provide(ipet::BB_TIME_FEATURE);
 		//    provide(ICACHE_ACCURATE_PENALTIES_FEATURE);
@@ -258,10 +259,10 @@ void GraphBBTime<G>::configure(const PropList& props) {
 }
 
 
-  
+
 	// -- processWorkSpace ------------------------------------------------------------------------------------------
 
-	template <class G>  
+	template <class G>
 		void GraphBBTime<G>::processWorkSpace(WorkSpace *ws) {
 
 		_ws = ws;
@@ -376,7 +377,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 }
 
 	// -- FillSequence ------------------------------------------------------------------------------------------
- 
+
 	template <class G>
 		void GraphBBTime<G>::FillSequence(PathContext *ctxt,
 										  List<PathContext *> *context_list,
@@ -406,16 +407,16 @@ void GraphBBTime<G>::configure(const PropList& props) {
 		else
 			delete ctxt;
 	}
- 
+
 
 	// -- buildListOfPathContexts ---------------------------------------------------------------------------------------
- 
+
 	template <class G>
 		List<PathContext *> * GraphBBTime<G>::buildListOfPathContexts(BasicBlock *bb, int depth){
 		ASSERT(depth > 0);
 		List<PathContext *> * context_list = new List<PathContext *>();
 		PathContext * ctxt = new PathContext(bb);
-  
+
 		FillSequence(ctxt, context_list, depth);
 
 		return context_list;
@@ -423,7 +424,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	// -- buildSequence ------------------------------------------------------------------------------------------
 
-	template <class G> 
+	template <class G>
 		ParExeSequence * GraphBBTime<G>::buildSequence(PathContext *ctxt){
 		ParExeSequence * seq = new ParExeSequence();
 		code_part_t part = PROLOGUE;
@@ -441,7 +442,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	// -- outputGraph ------------------------------------------------------------------------------------------
 
-	template <class G> 
+	template <class G>
 		void GraphBBTime<G>::outputGraph(G* graph, int bb_number, int context_index, int case_index, const string& info){
 		elm::StringBuffer buffer;
 		buffer << _graphs_dir_name << "/";
@@ -456,7 +457,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	template <class G>
 		void GraphBBTime<G>::buildNCTimingContextListForICache(List<TimingContext *> * list, ParExeSequence *seq){
- 
+
 		List<TimingContext *> * to_add = new List<TimingContext *>();
 
 		// process NOT_CLASSIFIED lblocks
@@ -497,7 +498,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	template <class G>
 		void GraphBBTime<G>::buildFMTimingContextListForICache(List<TimingContext *> * list, ParExeSequence *seq){
- 
+
 		Block *header0 = NULL;
 		Block *header1 = NULL;
 		int num_headers = 0;
@@ -531,14 +532,14 @@ void GraphBBTime<G>::configure(const PropList& props) {
 								}
 								num_headers++;
 							}
-							else { 
+							else {
 								if (header1 != header) {
 									// third header: is not expected to be found - could be implemented by ignoring the first headers in the sequence
 									ASSERTP(0, "this sequence has more than 2 headers for cache categories: this is not supported so far\n");
 								}
 								// else
 								//	elm::cout << "\talready found in header1\n";
-							}	  
+							}
 						} // header0 != header
 						// else {
 						//	elm::cout << "\talready found in header0\n";
@@ -551,7 +552,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 		if (num_headers){
 			if (num_headers == 1){
 				TimingContext *tctxt_first = new TimingContext(header0);
-				tctxt_first->setType(CachePenalty::MISS); 
+				tctxt_first->setType(CachePenalty::MISS);
 				list->addLast(tctxt_first);
 
 				LBlockManager lbm;
@@ -620,7 +621,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	// -- analyzeTimingContext ------------------------------------------------------------------------------------------
 
-	template <class G> 
+	template <class G>
 		int GraphBBTime<G>::analyzeTimingContext(G* graph, TimingContext *NC_ctxt, TimingContext *FM_ctxt){
 		graph->restoreDefaultLatencies();
 		if (NC_ctxt)
@@ -633,7 +634,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 
 	// -- analyzePathContext ------------------------------------------------------------------------------------------
 
-	template <class G> 
+	template <class G>
 		void GraphBBTime<G>::analyzePathContext(PathContext*ctxt, int context_index){
 
 		int case_index = 0;
@@ -644,7 +645,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 		ParExeSequence *sequence = buildSequence(ctxt);
 		G *execution_graph = new G(_ws,_microprocessor, &_hw_resources, sequence, _props);
 		execution_graph->build();
-    
+
 		// no cache
 		if(!_do_consider_icache)
 			for(typename G::InstIterator inst(execution_graph); inst(); inst++)
@@ -717,11 +718,11 @@ void GraphBBTime<G>::configure(const PropList& props) {
 				if (default_icache_cost > reference_cost)
 					reference_cost = default_icache_cost;
 			}
-	    
+
 			// consider variable latencies (FIRST_MISS, NOT_CLASSIFIED)
 			List<TimingContext *> NC_timing_context_list;
 			List<TimingContext *> FM_timing_context_list;
-			buildNCTimingContextListForICache(&NC_timing_context_list, sequence);	
+			buildNCTimingContextListForICache(&NC_timing_context_list, sequence);
 			buildFMTimingContextListForICache(&FM_timing_context_list, sequence);
 
 			int index = 0;
@@ -753,8 +754,8 @@ void GraphBBTime<G>::configure(const PropList& props) {
 								log << "cost=" << cost;
 								log << "  - NC_cost=" << NC_cost << "\n";
 							}
-			
-							int penalty = cost - reference_cost; 
+
+							int penalty = cost - reference_cost;
 							// default_icache_cost is when all NCs hit
 							if ((FM_tctxt->type() == CachePenalty::x_HIT) && (penalty < 0))
 								penalty = 0;  // penalty = max [ hit-hit, miss-hit ]
@@ -774,7 +775,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 								buf << ")";
 								outputGraph(execution_graph, bb->index(), context_index, case_index++, buf.toString());
 							}
-						} 
+						}
 					}
 					else { // no NC context
 						int cost = analyzeTimingContext(execution_graph, NULL, FM_tctxt.item());
@@ -804,7 +805,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 						}
 					}
 				}
-	    
+
 			}
 			else { // no FM context
 				for (List<TimingContext *>::Iter NC_tctxt(NC_timing_context_list) ; NC_tctxt() ; NC_tctxt++){
@@ -841,7 +842,7 @@ void GraphBBTime<G>::configure(const PropList& props) {
 					log << "\n";
 				}
 			}
-			
+
 		}
 
 		// record the times
@@ -854,15 +855,15 @@ void GraphBBTime<G>::configure(const PropList& props) {
 				otawa::ipet::TIME(edge) = reference_cost;
 			}
 		}
-    
+
 		// cleanup
-		delete execution_graph;  
+		delete execution_graph;
 	}
 
 
 	// -- processBB ------------------------------------------------------------------------------------------
-  
-	template <class G>  
+
+	template <class G>
 		void GraphBBTime<G>::processBB(WorkSpace *ws, CFG *cfg, Block *block) {
 
 		// ignore empty basic blocks

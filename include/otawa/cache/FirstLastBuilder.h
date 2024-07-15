@@ -34,6 +34,8 @@
 namespace otawa {
 
 using namespace elm;
+using LBlock = cache::LBlock;
+using LBlockSet = cache::LBlockSet;
 
 
 extern Identifier<LBlock**> LAST_LBLOCK;
