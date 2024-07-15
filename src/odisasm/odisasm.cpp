@@ -177,7 +177,7 @@ private:
 
 	class BasicBlockComparator {
 	public:
-		static int compare(const BasicBlock *v1, const BasicBlock *v2) { return v1->address() - v2->address(); }
+		static int doCompare(const BasicBlock *v1, const BasicBlock *v2) { return v1->address() - v2->address(); }
 	};
 
 	/**
