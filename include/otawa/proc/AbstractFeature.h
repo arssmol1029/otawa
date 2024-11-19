@@ -4,7 +4,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2008, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -16,7 +16,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 #ifndef OTAWA_PROC_ABSTRACT_FEATURE_H
@@ -28,21 +28,34 @@
 #include <otawa/proc/Processor.h>
 
 namespace otawa {
-	
+
 using namespace elm;
 class WorkSpace;
-	
+
 // AbstractFeature class
 class AbstractFeature: public Identifier<Processor *> {
 public:
 	static AbstractFeature& null;
 	AbstractFeature(cstring name = "");
-	virtual ~AbstractFeature(void);
+	virtual ~AbstractFeature();
 	virtual void process(WorkSpace *ws, const PropList& props = PropList::EMPTY) const = 0;
+	virtual void checkPostCond(WorkSpace *ws) const;
 	inline bool operator==(const AbstractFeature& f) const { return this == &f; }
 	inline bool operator!=(const AbstractFeature& f) const { return !operator==(f); }
 };
 
+class PostCondException: public Exception {
+public:
+	PostCondException(const string& msg);
+	PostCondException(const char *file, int line, const string& msg);
+};
+
+#define OTAWA_POSTCOND(x)		{ if(!(x)) throw PostCondException(__FILE__, __LINE__, #x); }
+#define OTAWA_POSTCONDP(x, m)	{ if(!(x)) throw PostCondException(__FILE__, __LINE__, _ << m << " in " << #x); }
+#ifndef OTAWA_NO_MACRO
+#	define POSTCOND(x)		OTAWA_POSTCOND(x)
+#	define POSTCONDP(x, m)	OTAWA_POSTCONDM(x, m)
+#endif	// OTAWA_NO_MACRO
 
 // feature class
 namespace p {
@@ -60,12 +73,16 @@ namespace p {
 
 	class feature: public AbstractFeature {
 	public:
-		feature(cstring name, AbstractMaker *maker = nullptr);
-		feature(cstring name, p::declare& reg);
+		typedef void (*postcond_t)(WorkSpace *ws);
+		feature(cstring name, AbstractMaker *maker = nullptr, postcond_t pc = yes);
+		feature(cstring name, p::declare& reg, postcond_t pc = yes);
 		~feature(void);
-		virtual void process(WorkSpace *ws, const PropList& props) const;
+		void process(WorkSpace *ws, const PropList& props) const override;
+		void checkPostCond(WorkSpace *ws) const override;
 	private:
+		static void yes(WorkSpace *ws);
 		AbstractMaker *_maker;
+		postcond_t _pc;
 	};
 
 	template <class T>

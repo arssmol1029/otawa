@@ -96,6 +96,7 @@ protected:
 	option::SwitchOption global_stats;
 	option::ListOption<string> global_stats_for;
 	option::Value<string> global_stats_to;
+	option::Switch post_cond;
 
 private:
 	LogOption log_level;

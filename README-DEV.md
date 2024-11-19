@@ -11,6 +11,7 @@ of:
 
 # To Do
 
+[ ] Remove PCG and integrates them to CFG+SynthBlock+CFGCollection (= rename it Program?)
 [ ] Instead of returning void *, creates a class FeatureInterface of interfaced features.
 	(populated with different information function like processor() or feature()).
 
@@ -33,7 +34,7 @@ The identifiers must match the following rules:
   * Class identifiers are composed of joined words starting with an upper case and continued
 with lower case (eg BasicBlock)
   * Function identifiers are in lower case but, if they are composed of several words, all
-words except the first one starts with an upper case and they are join as is (eg loadWorkspace). 
+words except the first one starts with an upper case and they are join as is (eg loadWorkspace).
   * Name space, parameters and local variable identifiers are low case and if they contains
 several words, are separated by `_`.
   * Member variables or attributes follows the same rules as name spaces, parameters and
@@ -221,7 +222,7 @@ factorize come code parts.
 
 It is a good idea to structure the code in block prefixed by a line of comments
 explaining the block. Formulae in UTF-8 are allowed and even encouraged as
-they may play the role of assertions and avoid long explanations. 
+they may play the role of assertions and avoid long explanations.
 
 The functions must very shorts: typically 10-15 lines shorts. The only exception
 concerns very long `switch` where each case is mostly independent.
@@ -307,7 +308,7 @@ A non-exhaustive list of the tags is given below:
   * <url> for explicit link
 
 
-  
+
 # Parallel OTAWA
 
 The development of multi-cores provides an utterly important sources of computation power
@@ -339,18 +340,18 @@ disturbed by any change to the properties.
 [P5] Only store of basic types are atomic. Basic types includes bool, pointer, integer of
  8, 16 and 32-bits integer, float and cstring on 32-bits machines. On 64-bits machine,
  64-bits integer and double are also members of basic types.
- 
+
  [P6] Analyzes must adopt these principles to be OTAWA parallel-compliant. If they don't,
  they will be executed in mono-thread way.
- 
+
  [P7] Tasks executed on two different threads can not rely on the property for synchronization.
  If a synchronization is needed (but it is discouraged), the analyzes must provide their own
  way to implement it. As a consequence, order of update of the property list is irrelevant
  to implement an analyzes unless an external synchronization facility is provided.
- 
- 
+
+
 ## Lock-free Property Lists
- 
+
 Only the owner can modify the property list. A property list has the following structure:
 ```C++
  	template <class T>
@@ -365,7 +366,7 @@ Only the owner can modify the property list. A property list has the following s
 
 As described below, property will implement read-copy-update (RCU) approach
 with the owner of the property list being the lonely updater.
- 
+
 Adding a list must be done in an atomic way, set of a pointer and, therefore,
 must be done by inserting a property at the header (the faster way) or at the
 end. This way, a reader may or may not show the property at insertion time
@@ -379,11 +380,11 @@ but this behavior is compliant with P7.
  		// atomic modification of the list: new list includes now new property and old properties
  	}
 ```
- 
+
 Changing an existing value must be done an atomic way. That is the value in Property must be of type
 T for basic types and T* for non-basic type. Whatever the case, this will be assure atomic change
 of the set value without disturbing an existing reader.
- 
+
 The deletion is trickier because a reader may be reading the removed property at removal time.
 The main ideas will be (a) to change the pointer of next of the previous property in an atomic way
 and (b) to preserve the removed property until all reader has left the property. This last action
@@ -443,7 +444,7 @@ This policy refine in the following way at read unlock:
 
 Ensuring the global quiescent state is detected by last entering core
 and alert other cores. This will improve the approach but we are not free
-of starving (by never reaching global quiescent state). 
+of starving (by never reaching global quiescent state).
 
 ### Local Approach
 

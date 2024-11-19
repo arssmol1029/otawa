@@ -113,7 +113,8 @@ protected:
 		IS_DONE				= 0x040 << CUSTOM_SHIFT,
 		IS_DUMPING			= 0x080 << CUSTOM_SHIFT,
 		CLOSE_DUMP			= 0x100 << CUSTOM_SHIFT,
-		HAS_GLOBAL_STATS	= 0x200 << CUSTOM_SHIFT;
+		HAS_GLOBAL_STATS	= 0x200 << CUSTOM_SHIFT,
+		DO_POST_COND		= 0x400 << CUSTOM_SHIFT;
 	PropList *stats;
 
 	// accessors
@@ -126,6 +127,7 @@ protected:
 	inline bool isDone() const { return flags & IS_DONE; }
 	inline bool isDumping() const { return flags & IS_DUMPING; }
 	inline bool hasGlobalStats() const { return flags & HAS_GLOBAL_STATS; }
+	inline bool checkPostCond() const { return flags & DO_POST_COND; }
 	string instInfo(Inst *inst) const;
 
 	// utilities
@@ -192,6 +194,7 @@ extern p::id<bool> DUMP;
 extern p::id<string> DUMP_FOR;
 extern p::id<string> DUMP_TO;
 extern p::id<elm::io::OutStream *> DUMP_STREAM;
+extern p::id<bool> POST_COND;
 
 
 // NullProcessor class

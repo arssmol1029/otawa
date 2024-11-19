@@ -303,6 +303,7 @@ Application::Application(const Make& make):
 	global_stats(option::SwitchOption::Make(*this).cmd("--global-stats").help("generate global statistics.")),
 	global_stats_for(option::ListOption<string>::Make(this).cmd("--global-stats-for").arg("PROCESSOR_NAME").help("generate global stats for the processor.")),
 	global_stats_to(option::Value<string>::Make(this).cmd("--global-stats-to").arg("PATH").help("generate global stats to this file")),
+	post_cond(option::Switch::Make(*this).cmd("--postcond").help("enable postcondition checking")),
 	log_level(*this),
 	props2(0),
 	ws(0)

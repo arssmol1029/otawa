@@ -273,12 +273,13 @@ p::declare Processor::reg = p::init("otawa::Processor", Version(1, 2, 0))
  * @li @ref GLOBAL_STATS,
  * @li @ref GLOBAL_STATS_FOR,
  * @li @ref GLOBAL_STATS_TO,
+ * @li @ref POST_COND,
  * @li @ref Processor::OUTPUT,
  * @li @ref Processor::LOG,
  * @li @ref Processor::VERBOSE,
  * @li @ref Processor::STATS,
  * @li @ref Processor::TIMED,
- * @li @ref Processor::LOG_LEVEL.
+ * @li @ref Processor::LOG_LEVEL,
  *
  * @p Statistics
  * The statistics are recorded in the property list passed by @ref Processor::STATS.
@@ -379,6 +380,10 @@ void Processor::init(const PropList& props) {
 	// global statistics
 	if(GLOBAL_STATS(props) || props.hasProp(GLOBAL_STATS_FOR))
 		flags |= HAS_GLOBAL_STATS;
+
+	// post-condition
+	if(POST_COND(props))
+		flags |= DO_POST_COND;
 }
 
 
@@ -458,9 +463,16 @@ void Processor::run(WorkSpace *ws) {
 	if(!isQuiet() && logFor(LOG_CFG))
 		log << io::endl << io::endl;
 
+	// check post-condition if any
+	if(checkPostCond())
+		for(auto f: _reg->features())
+			if(f.kind() == FeatureUsage::provide)
+				f.feature().checkPostCond(ws);
+
 	// dump if required
 	if(isDumping()) {
 		Output out(*_dump);
+		out << "DUMP: " << name() << io::endl;
 		dump(ws, out);
 		if((flags & CLOSE_DUMP) != 0) {
 			flags &= ~CLOSE_DUMP;
@@ -479,6 +491,7 @@ void Processor::run(WorkSpace *ws) {
 	// record statistics
 	if(isCollectingStats())
 		collectStats(ws);
+
 }
 
 
@@ -799,6 +812,12 @@ p::id<string> GLOBAL_STATS_TO("otawa::GLOBAL_STATS_TO");
  * @ingroup proc
  */
 p::id<io::OutStream *> GLOBAL_STATS_STREAM("otawa::GLOBAL_STATS_STREAM");
+
+/**
+ * Chec post-condition of provided features after cleanup.
+ * @ingroup proc
+ */
+p::id<bool> POST_COND("otawa::POST_COND");
 
 
 /**

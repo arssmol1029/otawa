@@ -10,6 +10,7 @@ otawa.kdev4
 *.lp
 *.o
 *.so
+*.dylib
 *.cmake
 *~
 

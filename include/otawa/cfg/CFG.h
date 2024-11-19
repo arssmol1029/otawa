@@ -190,23 +190,6 @@ public:
 	};
 	inline Iterable<BundleIter> bundles() const { return subiter(BundleIter(begin()), BundleIter(end())); }
 
-	// backward bundle iterator
-	/*class BackBundleIter: public PreIterator<BackBundleIter, Bundle> {
-		friend class BasicBlock;
-	public:
-		inline BackBundleIter(void) { }
-		inline BackBundleIter(const BasicBlock *bb): _iter(bb->_insts) { }
-		inline Bundle item(void) const { return Bundle(_iter); }
-		inline bool ended(void) const { return _iter.ended(); }
-		inline void next(void)
-			{ auto c = _iter; c.next(); do { _iter = c; c.next();  } while(!ended() && !c->isBundle());  }
-		inline bool equals(const BundleIter& i) const { return _iter.equals(i._iter); }
-	private:
-		inline BackBundleIter(const BackIter& i): _iter(i) { }
-		BackIter _iter;
-	};
-	inline Iterable<BackBundleIter> backBundles() const { return subiter(BackBundleIter(back().begin()), BackBundleIter(back().end())); }*/
-
 	// BB predecessors
 	typedef Vector<Pair<BasicBlock *, Edge *>> basic_preds_t;
 	void basicPreds(basic_preds_t& preds);
@@ -230,6 +213,7 @@ public:
 
 	typedef VertexIter BlockIter;
 	typedef List<SynthBlock *>::Iter CallerIter;
+	typedef List<SynthBlock *>::Iter CalleeIter;
 
 	string label(void);
 	string name(void);
@@ -243,10 +227,13 @@ public:
 	inline Block *unknown(void) const { return _unknown; }
 	inline BlockIter blocks(void) const { return vertices(); }
 	inline type_t type(void) const { return _type; }
-	inline const List<SynthBlock *>& callers(void) const { return _callers; }
-	int callCount(void) const;
+	inline const List<SynthBlock *>& callers() const { return _callers; }
+	inline const List<SynthBlock *>& calls() const { return _calls; }
 	void clean(const AbstractIdentifier& id);
 	inline bool isTop() const { return idx == 0; }
+
+	// deprecated
+	int callCount(void) const;
 
 private:
 	CFG(Inst *first, type_t type = SUBPROG);
@@ -255,6 +242,7 @@ private:
 	Inst *fst;
 	Block *_entry, *_exit, *_unknown;
 	List<SynthBlock *> _callers;
+	List<SynthBlock *> _calls;
 };
 io::Output& operator<<(io::Output& out, CFG *cfg);
 inline io::Output& operator<<(io::Output& out, const CFG::BlockIter& i) { return out << *i; }

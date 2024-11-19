@@ -763,6 +763,7 @@ string CFG::format(const Address& addr) {
 /**
  * Count the number of calls to this CFG.
  * @return	Number of calls to this CFG.
+ * @deprecated
  */
 int CFG::callCount(void) const {
 	int c = 0;
@@ -812,9 +813,15 @@ void CFG::clean(const AbstractIdentifier& id) {
  */
 
 /**
- * @fn CallerIter CFG::callers(void) const;
+ * @fn const List<SynthBlock *>& CFG::callers(void) const;
  * Get the list of synthetic block performing a call to this CFG.
- * @return	Caller synthetic block iterator.
+ * @return	Caller synthetic block list.
+ */
+
+/**
+ * @fn const List<SynthBlock *>& CFG::calls(void) const;
+ * Get the list of synthetic block performing a call from this CFG.
+ * @return	Calling synthetic block list.
  */
 
 /**
@@ -935,6 +942,7 @@ void CFGMaker::call(SynthBlock *v, CFG *callee) {
 	if(callee != nullptr)
 		callee->_callers.add(v);
 	add(v);
+	cfg->_calls.add(v);
 }
 
 
@@ -954,6 +962,7 @@ void CFGMaker::call(SynthBlock *v, CFGMaker& maker) {
 	v->_callee = maker.cfg;
 	maker.cfg->_callers.add(v);
 	add(v);
+	cfg->_calls.add(v);
 }
 
 
