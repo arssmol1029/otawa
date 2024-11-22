@@ -40,27 +40,10 @@ namespace etime {
 class DataAccessBuilder;
 class FetchBuilder;
 
-class StandardEventBuilder: public BBProcessor {
+class StandardEventBuilder: public Processor {
 public:
 	static p::declare reg;
 	StandardEventBuilder(p::declare& r = reg);
-
-protected:
-	void configure(const PropList& props) override;
-	void setup(WorkSpace *ws) override;
-	void processBB(WorkSpace *ws, CFG *cfg, Block *bb) override;
-	void cleanup(WorkSpace *ws) override;
-
-private:
-	void handleVariableBranchPred(BasicBlock *bb, Block *wbb);
-
-	const hard::Memory *mem;
-	const hard::CacheConfiguration *caches;
-	const hard::BHT *bht;
-	bool has_branch;
-	bool _explicit;
-	FetchBuilder *fetch;
-	DataAccessBuilder *data;
 };
 
 } }	// otawa::etime

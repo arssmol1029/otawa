@@ -29,7 +29,7 @@ namespace otawa { namespace hard {
 class CacheConfiguration;
 class Machine;
 class Memory;
-	
+
 extern p::interfaced_feature<const Memory> MEMORY_FEATURE;
 extern p::interfaced_feature<const CacheConfiguration> CACHE_CONFIGURATION_FEATURE;
 extern p::interfaced_feature<const Processor> PROCESSOR_FEATURE;

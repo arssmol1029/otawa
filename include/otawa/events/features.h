@@ -30,6 +30,12 @@ extern p::feature STANDARD_EVENT_FEATURE;
 extern p::id<Event *> EVENT;
 extern p::id<Event *> PREFIX_EVENT;
 
+// standard hardware events
+extern p::feature STD_EVENT_CHECKING_FEATURE;
+extern p::feature ICACHE_L1_EVENTS_FEATURE;
+extern p::feature DCACHE_L1_EVENTS_FEATURE;
+extern p::feature BPRED_EVENTS_FEATURE;
+
 };
 
 #endif	// OTAWA_EVENT_FEATUERES_H

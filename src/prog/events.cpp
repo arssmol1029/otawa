@@ -22,6 +22,10 @@
 #include <otawa/events/Event.h>
 #include <otawa/events/StandardEventBuilder.h>
 #include <otawa/prog/Inst.h>
+#include <otawa/hard/features.h>
+#include <otawa/hard/Machine.h>
+#include <otawa/hard/CacheConfiguration.h>
+#include <otawa/hard/BHT.h>
 
 namespace otawa {
 
@@ -30,13 +34,13 @@ namespace otawa {
  * In OTAWA, an event is an internal effect (usually from the hardware) causing
  * variable execution time. Common events include cache accesses, branch prediction,
  * variable duration instructions, etc).
- * 
+ *
  * Events are defined by:
  * * their latency (when they arise)
  * * an estimation of their occurrences (in IPET system)
  * * the pipeline unit they apply to,
  * * their type (how they relates to pipeline stages).
- * 
+ *
  * Events provides a very open and flexible system to relates the global hardware
  * effects produced by global analyses with the microarchitecture time calculation
  * algorithms.
@@ -120,7 +124,7 @@ io::Output& operator<<(io::Output& out, Event::occurrence_t occ) {
  * maximu of x and y).
  * * for x in occurrence_t, NO_OCCURRENCE <= x
  * * for x in occurence_t, x <= SOMETIMES.
- * 
+ *
  * @param x		First occurrence to combine.
  * @param y		Second occurrence to combine.
  * @return		Maximum of x and y.
@@ -358,16 +362,73 @@ p::id<Event *> PREFIX_EVENT("otawa::PREFIX_EVENT", 0);
 
 
 /**
- * This feature ensure that basic events has been built from classic global anayzes.
- * 
- * **Default implementation**: StandardEventBuilder
- * 
- * **Hooked properties**
- * * EVENT
- * * PREFIX_EVENT
- * 
+ * Default instruction cache event builder supporting also no instruction cache.
  * @ingroup events
  */
-//p::feature STANDARD_EVENT_FEATURE("otawa::STANDARD_EVENT_FEATURE", p::make<StandardEventBuilder>());
+class DefaultICAcheEventsBuilder: public BBProcessor {
+public:
+	static p::declare reg;
+	DefaultICAcheEventsBuilder(p::declare& r): BBProcessor(r) {}
+
+protected:
+
+};
+
+/**
+ * Feature ensuring that instruction cache L1 events has been generated.
+ *
+ * No default processor.
+ * @ingroup events
+ */
+p::feature ICACHE_L1_EVENTS_FEATURE("otawa::ICACHE_L1_EVENTS_FEATURE");
+
+
+/**
+ * Feature ensuring that data cache L1 events has been generated.
+ *
+ * No default processor.
+ * @ingroup events
+ */
+p::feature DCACHE_L1_EVENTS_FEATURE("otawa::DCACHE_L1_EVENTS_FEATURE");
+
+
+/**
+ * Feature ensuring that branch prediction events has been generated.
+ *
+ * No default processor.
+ * @ingroup events
+ */
+p::feature BPRED_EVENTS_FEATURE("otawa::BPRED_EVENTS_FEATURE");
+
+
+class StdEventChecker: public Processor {
+public:
+	static p::declare reg;
+	StdEventChecker(p::declare& r = reg): Processor(r) {}
+
+protected:
+
+	void setup(WorkSpace *ws) override {
+		auto mach = hard::MACHINE_FEATURE.get(ws);
+
+		if(mach->caches != nullptr) {
+			if(mach->caches->instCache() != nullptr && !ws->provides(ICACHE_L1_EVENTS_FEATURE))
+				throw ProcessorException(*this, "no events for L1 instruction cache!");
+			if(mach->caches->dataCache() != nullptr && !ws->provides(DCACHE_L1_EVENTS_FEATURE))
+				throw ProcessorException(*this, "no events for L1 data cache!");
+		}
+
+		// TODO branch prediction
+	}
+};
+
+
+/**
+ * Feature ensuring that all events for the hardware has been provided.
+ * Otherwise raises an informative exception.
+ *
+ * @ingroup events
+ */
+p::feature STD_EVENT_CHECKING_FEATURE("otawa::STD_EVENT_CHECKING_FEATURE");
 
 } // otawa
