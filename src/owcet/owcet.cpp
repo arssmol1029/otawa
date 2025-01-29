@@ -231,7 +231,6 @@ protected:
 			ilp::System *sys = ipet::SYSTEM(workspace());
 			if(sys) {
 				auto fmt = ilp::OUTPUT_FORMAT(props);
-				cerr << "DEBUG: format=" << fmt << io::endl;
 				cstring ext;
 				switch(fmt) {
 					case ilp::DEFAULT:

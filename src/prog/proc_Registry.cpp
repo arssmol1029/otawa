@@ -313,6 +313,11 @@ namespace p {
  * 		.make<MyProcessor>());
  * @endcode
  *
+ * Notice that requirement, using and providing of a feature are kept in the order
+ * they are passed to the initialization meaning that the first passed requirement
+ * will built first. This may be important if there is some dependency between
+ * the requirements.
+ *
  * @ingroup proc
  */
 

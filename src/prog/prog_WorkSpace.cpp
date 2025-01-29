@@ -802,7 +802,6 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 
 		virtual void run(void) {
 			ASSERT(to_run);
-			CONC_DEBUG("DEBUG: running " << (void *)this << " on " << (void *)to_run << io::endl);
 
 			// launch the runnable
 			to_run->run();
@@ -855,7 +854,6 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 			if(avail) {
 				RCURunnable *t = avail.pop();
 				running.add(t);
-				CONC_DEBUG("DEBUG: " << (void *)t << " has to run " << (void *)runnable << io::endl);
 				t->to_run = runnable;
 				t->thread()->start();
 				mutex->unlock();
@@ -865,9 +863,7 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 			// add a new one if any core is remaining
 			else if(running.count() < core_count - 1) {
 				RCURunnable *t = new RCURunnable();
-				CONC_DEBUG(cerr << "DEBUG: created " << (void *)t << io::endl);
 				running.add(t);
-				CONC_DEBUG(cerr << "DEBUG: " << (void *)t << " has to run " << (void *)runnable << io::endl);
 				t->to_run = runnable;
 				t->thread()->start();
 				mutex->unlock();

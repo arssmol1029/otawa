@@ -21,7 +21,7 @@
 #include <otawa/prog/ProgItem.h>
 
 namespace otawa {
-	
+
 /**
  * @class ProgItem
  * Base class of the components of a program file segment.
@@ -35,14 +35,14 @@ namespace otawa {
  */
 ProgItem::~ProgItem(void) {
 }
- 
+
 
 /**
  * Get the next program item.
  * @return	Next program item, null at the end of the list.
  */
 ProgItem *ProgItem::next(void) const {
-	ProgItem *result = (ProgItem *)inhstruct::DLNode::next(); 
+	ProgItem *result = (ProgItem *)inhstruct::DLNode::next();
 	if(result->atEnd())
 		return 0;
 	else
@@ -55,7 +55,7 @@ ProgItem *ProgItem::next(void) const {
  * @return	Previous program item, null at the begin of the list.
  */
 ProgItem *ProgItem::previous(void) const {
-	ProgItem *result = (ProgItem *)inhstruct::DLNode::previous(); 
+	ProgItem *result = (ProgItem *)inhstruct::DLNode::previous();
 	if(result->atBegin())
 		return 0;
 	else
@@ -71,8 +71,8 @@ ProgItem *ProgItem::previous(void) const {
  * 0 is ever invalid because it is the usual value of NULL in C. It should also
  * work the same for embedded systems.
  */
- 
- 
+
+
  /**
   * @fn size_t ProgItem::size(void) const;
   * Get the size of the item in bytes.

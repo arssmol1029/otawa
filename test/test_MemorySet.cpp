@@ -52,7 +52,6 @@ CHECK_BEGIN("MemorySet")
 		CHECK(Address(0x100) % m1);
 		CHECK(!(Address(0x200) % m1));
 		CHECK(!(Address(0x450) % m1));
-		cerr << "DEBUG: a1 = " << a1 << ", " << a1.isEmpty() << io::endl;
 		CHECK(a1 % m1);
 		CHECK(!(a2 % m1));
 		CHECK(!(a4 % m1));
