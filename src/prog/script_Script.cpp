@@ -29,6 +29,7 @@
 #include <elm/xom/XIncluder.h>
 #include <elm/xom/XSLTransform.h>
 
+#include <otawa/hard/Processor.h>
 #include <otawa/hard/Platform.h>
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
@@ -509,6 +510,14 @@ void Script::work(WorkSpace *ws) {
 			PROCESSOR_ELEMENT(props) = proc;
 			if(logFor(LOG_DEPS))
 				log << "\tprocessor configuration found.\n";
+		}
+		else {
+			auto proc = pf->getAttributeValue("processor");
+			if(proc) {
+				hard::PROCESSOR_ID(props) = *proc;
+				if(logFor(LOG_DEPS))
+					log << "\tprocessor configuration found at " << *proc << io::endl;
+			}
 		}
 		xom::Element *cache = pf->getFirstChildElement("cache-config");
 		if(cache) {
