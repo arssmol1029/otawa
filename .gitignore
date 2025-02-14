@@ -60,3 +60,5 @@ test/sem/test_sem
 *-otawa
 __pycache__
 python/config.py
+python/build
+

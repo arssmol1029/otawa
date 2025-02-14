@@ -5,11 +5,12 @@ import config
 
 def main():
 	setup(
-		name="otawapy",
+		name="libotawa",
 		version="1.0.0",
 		description="Python interface to OTAWA",
 		author="H. Cassé",
 		author_email = "hugues.casse@irit.fr",
+		packages = ["libotawa"],
 		ext_modules = [
 			Extension(
 				"otawapy",
