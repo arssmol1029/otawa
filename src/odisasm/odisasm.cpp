@@ -149,6 +149,7 @@ public:
 	ksem	(option::SwitchOption::Make(this).cmd("-S").cmd("--kernel-sem")	.description("display the kernel semantic instruction (without condition for conditional instructions")),
 	cond    (option::SwitchOption::Make(this).cmd("-c").cmd("--condition")	.description("for architecture supporting conditional instructions, display the condition")),
 	exec    (option::SwitchOption::Make(this).cmd("-e").cmd("--exec")		.description("display the steps used to execute the instruction in the microarchitecture")),
+	cfg		(option::SwitchOption::Make(this).cmd("--cfg")					.help("display the CFG and BBs")),
 	pipeline(option::Value<string>::Make(this).cmd("-p").cmd("--pipeline")	.description("display execution pipeline of instructions for the given processor").argDescription("PROCESSOR_NAME").def("")),
 	max_size(0), proc(NULL)
 	{ }
@@ -183,18 +184,28 @@ private:
 	/**
 	 * Disassemble a CFG.
 	 */
-	void processCFG(CFG *cfg) {
-		cout << io::BOLD << io::BRIGHT_BLUE << "# FUNCTION " << cfg->label() << io::PLAIN << io::endl;
+	void processCFG(CFG *g) {
+		cout << io::BOLD << io::BRIGHT_BLUE << "# FUNCTION " << g->label() << io::PLAIN << io::endl;
 
 		// put BB in the right order
 		typedef elm::avl::Set<BasicBlock *, BasicBlockComparator> avl_t;
 		avl_t avl;
-		for(CFG::BlockIter bb = cfg->blocks(); bb(); bb++)
+		for(auto bb: *g)
 			if(bb->isBasic())
 				avl.add(bb->toBasic());
 
 		// disassemble the BB
-		for(avl_t::Iter bb(avl); bb(); bb++)
+		for(avl_t::Iter bb(avl); bb(); bb++) {
+
+			// display BB if needed
+			if(cfg) {
+				cout << io::BOLD << io::BRIGHT_BLUE << "\t# BLOCK " << bb->index() << " (BB):";
+				for(auto e: bb->outEdges())
+					cout << ' ' << e->sink()->index();
+				cout << io::PLAIN << io::endl;
+			}
+
+			// disassemble instructions
 			for(BasicBlock::BundleIter bu(*bb); bu(); bu++) {
 
 				// display specific to an instruction
@@ -204,6 +215,36 @@ private:
 				// display common to bundle
 				processBundle(*bu);
 			}
+		}
+
+		// disassemble non-BB blocks if CFG is required
+		if(cfg)
+			for(auto bb: *g)
+				if(!bb->isBasic()) {
+					cout << io::BOLD << io::BRIGHT_BLUE << "\t# BLOCK " << bb->index() << " ";
+					if(bb->isSynth()) {
+						cout << "(CALL ";
+						auto call = bb->toSynth();
+						if(call->callee() == nullptr)
+							cout << "?)";
+						else
+							cout << call->callee()->label() << ")";
+					}
+					else if(bb->isEntry())
+						cout << "(ENTRY)";
+					else if(bb->isExit())
+						cout << "(EXIT)";
+					else if(bb->isUnknown())
+						cout << "(UNKNOWN)";
+					else
+						cout << "(PHONY)";
+					cout << ":";
+					for(auto e: bb->outEdges())
+						cout << ' ' << e->sink()->index();
+					cout << io::PLAIN << io::endl;
+				}
+
+		cout << io::endl;
 	}
 
 	/**
@@ -349,7 +390,7 @@ private:
 		out << endl;
 	}
 
-	option::SwitchOption regs, kind, sem, target, bytes, ksem, cond, exec;
+	option::SwitchOption regs, kind, sem, target, bytes, ksem, cond, exec, cfg;
 	option::Value<string> pipeline;
 	t::uint32 max_size;
 	const hard::Processor *proc;
