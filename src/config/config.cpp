@@ -36,6 +36,7 @@
 #include <otawa/prog/Loader.h>
 #include <otawa/proc/Registry.h>
 #include <elm/data/HashSet.h>
+#include "config.h"
 
 using namespace elm;
 using namespace elm::option;
@@ -129,6 +130,9 @@ public:
 		feature_deps	(SwitchOption::Make(*this).cmd("--feature-deps")					.description("output a feature depency graph (in GraphViz format)")),
 		verbose			(SwitchOption::Make(*this).cmd("--verbose").cmd("-V")				.description("provide details on the configuration process")),
 		cmake			(SwitchOption::Make(*this).cmd("--cmake")							.description("get the path of CMake module for OTAWA")),
+#		ifdef WITH_PYTHON
+			python			(SwitchOption::Make(*this).cmd("--python")							.help("path to the directory containubg OTAWA's module for Python")),
+#		endif
 		locals			(ListOption<string>::Make(*this).cmd("-L").cmd("--local")			.description("path for local dependent plugin").argDescription("PATH"))
 	{
 	}
@@ -198,6 +202,12 @@ protected:
 			cout << MANAGER.prefixPath() / "share" / "Otawa" / "cmake" / "Otawa.cmake" << io::endl;
 			return;
 		}
+#		ifdef WITH_PYTHON
+			if(python) {
+				cout << MANAGER.prefixPath() / "lib/python" PYTHON_VERSION / "site-packages" << io::endl;
+				return;
+			}
+#		endif
 
 		// other information
 		if(otawa_version) {
@@ -503,6 +513,9 @@ private:
 		feature_deps,
 		verbose,
 		cmake;
+#	ifdef WITH_PYTHON
+		SwitchOption python;
+#	endif
 	option::ListOption<string> locals;
 
 	elm::Vector<sys::Plugin *> plugs;

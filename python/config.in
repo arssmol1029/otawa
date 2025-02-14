@@ -1,0 +1,2 @@
+
+install_prefix = "@CMAKE_INSTALL_PREFIX@"

@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 
 from distutils.core import setup, Extension
+import config
 
 def main():
 	setup(
@@ -13,8 +14,8 @@ def main():
 			Extension(
 				"otawapy",
 				["otawapy.cpp"],
-				include_dirs=["/home/casse/Dev/local/include"],
-				library_dirs=["/home/casse/Dev/local/lib "],
+				include_dirs=[f"{config.install_prefix}/include"],
+				library_dirs=[f"{config.install_prefix}/lib"],
 				libraries = ["otawa", "elm", "gel++", "gel"]
 			)
 		]

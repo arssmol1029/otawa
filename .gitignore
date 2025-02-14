@@ -58,3 +58,5 @@ test/test_MemorySet
 test/sem/test_sem
 
 *-otawa
+__pycache__
+python/config.py

@@ -9,5 +9,7 @@
 #cmakedefine SYSTEM_VIEW_ENABLED
 #define SYSTEM_VIEW		"@SYSTEM_VIEW@"
 #cmakedefine OTAWA_CONC
+#cmakedefine WITH_PYTHON
+#define PYTHON_VERSION	"@MYPYTHON_VERSION@"
 
 #endif	// OTAWA_CONFIG_H

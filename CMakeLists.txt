@@ -30,7 +30,7 @@ set(INSTALL_INC ON)
 set(INSTALL_DOC OFF)
 if(INSTALL_TYPE)
 	if(INSTALL_TYPE MATCHES "all")
-		set(INSTALL_DOC ON)	
+		set(INSTALL_DOC ON)
 	else()
 		if(NOT INSTALL_TYPE MATCHES ".*bin.*")
 			set(INSTALL_BIN OFF)
@@ -192,10 +192,6 @@ else()
 	message(STATUS "GraphViz dot not found")
 endif()
 
-# look for python
-find_package(PythonInterp)
-find_package(PythonLibs)
-
 
 # look for system view
 if(UNIX)
@@ -231,10 +227,20 @@ if(OTAWA_TEST)
 endif()
 
 
+# Python install
+find_package(Python3)
+#message(STATUS "Python: INT=${Python3_INTERPRETER} EXEC=${Python3_EXECUTABLE} VERS=")
+if(Python3_FOUND)
+	set(WITH_PYTHON yes)
+	set(MYPYTHON_VERSION "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+	add_subdirectory(python)
+endif()
+
+
 # build configuration file
 configure_file (
-  "${PROJECT_SOURCE_DIR}/config.in"
-  "${PROJECT_SOURCE_DIR}/config.h"
+	"${PROJECT_SOURCE_DIR}/config.in"
+	"${PROJECT_SOURCE_DIR}/config.h"
 )
 
 
