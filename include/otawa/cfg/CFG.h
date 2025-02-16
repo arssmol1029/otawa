@@ -91,6 +91,7 @@ public:
 	inline bool isSynth(void) 	const { return (_type & MASK1)  == IS_SYNTH; }
 	inline bool isCall(void)  	const { return (_type & MASK12) == (IS_SYNTH | IS_CALL); }
 	inline bool isBasic(void) 	const { return (_type & MASK1)  == IS_BASIC; }
+	inline unsigned type() const { return _type; }
 
 	inline int id(void) const;
 	inline const BasicBlock *toBasic(void) const;

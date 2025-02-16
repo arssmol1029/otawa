@@ -41,7 +41,7 @@ typedef elm::Tree<SESERegion*> PSTree;
 namespace graph { class Edge; }
 
 // CFGCollection Class
-class CFGCollection {
+class CFGCollection: public PropList {
 public:
 	static const CFGCollection *get(WorkSpace *ws);
 	inline int count(void) const { return cfgs.length(); }

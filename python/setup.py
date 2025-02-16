@@ -19,6 +19,7 @@ def main():
 				library_dirs=[f"{config.install_prefix}/lib"],
 				libraries = ["otawa", "elm", "gel++", "gel"],
 				extra_link_args = ['-Wl,-rpath,$ORIGIN/../..'],
+				extra_compile_args = ['-g3']
 			)
 		]
 	)
