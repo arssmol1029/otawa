@@ -64,6 +64,7 @@ get_cfgs(PyObject *self, PyObject *args) {
 	int i = 0;
 	for(auto g: *coll) {
 		PyList_SetItem(list, i, MAKE_PROPS(otawa::CFG, g));
+		cerr << "DEBUG: ptr = " << (void *)g << io::endl;
 		i++;
 	}
 	return list;

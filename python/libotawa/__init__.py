@@ -254,6 +254,7 @@ class CFGCollection(PropList):
 	def __init__(self, ptr):
 		PropList.__init__(self, ptr)
 		self.cfgs = None
+		self.map = {}
 
 	@staticmethod
 	def get(ws):
@@ -261,10 +262,20 @@ class CFGCollection(PropList):
 		ptr = ot.get_cfg_collection(ws.ptr)
 		return CFGCollection(ptr)
 
+	def make(self, ptr, cons):
+		"""If not exist, build a new object with the constructor
+		and record it."""
+		try:
+			return self.map[ptr]
+		except KeyError:
+			obj = cons()
+			self.map[ptr] = obj
+			return obj
+
 	def update(self):
 		if self.cfgs is None:
 			self.cfgs = ot.get_cfgs(self.ptr)
-			self.cfgs = [CFG(p, i, self) for i, p in enumerate(self.cfgs)]
+			self.cfgs = [self.make(p, lambda: CFG(p, i, self)) for i, p in enumerate(self.cfgs)]
 
 	def get_entry(self):
 		self.update()
