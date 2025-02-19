@@ -20,6 +20,23 @@ class EdgeFlags(Enum):
 	RETURN		= 0x08
 
 
+class ObjectTracker:
+
+	def __init__(self, parent=None):
+		self.map = {}
+		self.parent = parent
+
+	def make(self, ptr, cons):
+		"""If not exist, build a new object with the constructor
+		and record it."""
+		try:
+			return self.map[ptr]
+		except KeyError:
+			obj = cons()
+			self.map[ptr] = obj
+			return obj
+
+
 class PropList:
 
 	def __init__(self, ptr):
@@ -104,6 +121,9 @@ class Edge(PropList):
 	def is_call(self):
 		return self.flags & EdgeFlags.CALL.value != 0
 
+	def __str__(self):
+		return f"BB {self.snk.get_index()} -> BB {self.src.get_index()} ({self.cfg.get_label()})"
+
 
 class Block(PropList):
 
@@ -171,7 +191,7 @@ class Block(PropList):
 		if self.insts is None:
 			assert self.is_basic()
 			insts = ot.get_block_insts(self.ptr)
-			self.insts = [Inst(p) for p in insts]
+			self.insts = [self.cfg.coll.ws.make(p, lambda: Inst(p)) for p in insts]
 		return self.insts
 
 	def get_callee(self):
@@ -220,10 +240,10 @@ class CFG(PropList):
 			(label, addr, entry, exit, blocks, edges) = ot.get_cfg(self.ptr)
 			self.label = label
 			self.addr = addr
-			self.blocks = [Block(p, i, self) for i, p in enumerate(blocks)]
+			self.blocks = [self.coll.make(p, lambda: Block(p, i, self)) for i, p in enumerate(blocks)]
 			self.entry = self.blocks[entry]
 			self.exit = self.blocks[exit]
-			self.edges = [Edge(ptr, src, snk, self) for (ptr, src, snk) in edges]
+			self.edges = [self.coll.make(ptr, lambda: Edge(ptr, src, snk, self)) for (ptr, src, snk) in edges]
 
 	def get_label(self):
 		self.update()
@@ -249,28 +269,19 @@ class CFG(PropList):
 		return f"CFG {self.get_label()} @ {hex(self.get_addr())}"
 
 
-class CFGCollection(PropList):
+class CFGCollection(PropList, ObjectTracker):
 
-	def __init__(self, ptr):
+	def __init__(self, ptr, ws):
 		PropList.__init__(self, ptr)
+		ObjectTracker.__init__(self)
 		self.cfgs = None
-		self.map = {}
+		self.ws = ws
 
 	@staticmethod
 	def get(ws):
 		ws.require("otawa::COLLECTED_CFG_FEATURE")
 		ptr = ot.get_cfg_collection(ws.ptr)
-		return CFGCollection(ptr)
-
-	def make(self, ptr, cons):
-		"""If not exist, build a new object with the constructor
-		and record it."""
-		try:
-			return self.map[ptr]
-		except KeyError:
-			obj = cons()
-			self.map[ptr] = obj
-			return obj
+		return CFGCollection(ptr, ws)
 
 	def update(self):
 		if self.cfgs is None:
@@ -289,10 +300,11 @@ class CFGCollection(PropList):
 		return f"TASK {self.get_entry().get_label()} @ {hex(self.get_entry().get_addr())}"
 
 
-class WorkSpace(PropList):
+class WorkSpace(PropList, ObjectTracker):
 
 	def __init__(self, ptr):
 		PropList.__init__(self, ptr)
+		ObjectTracker.__init__(self)
 
 	def require(self, feature):
 		ot.require(self.ptr, feature)

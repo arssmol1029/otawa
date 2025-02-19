@@ -18,6 +18,5 @@ for g in cfgs.get_cfgs():
 			for i in v.get_insts():
 				print("\t\t", hex(i.get_addr()), i.get_disasm())
 
-for x in cfgs.map.keys():
-	print(x, hex(id(x)))
-	dir(x)
+for p, x in cfgs.map.items():
+	print(p, x)

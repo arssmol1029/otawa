@@ -1,11 +1,13 @@
 
 // https://docs.python.org/3/extending/extending.html
 
+#include <elm/types.h>
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
 #include <otawa/cfg/features.h>
 #include <otawa/prog/Inst.h>
 using namespace otawa;
+using namespace elm;
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
@@ -13,10 +15,11 @@ using namespace otawa;
 
 static PyObject *Error;
 
-#define MAKE_PTR(t, p)		PyCapsule_New((p), #t, NULL)
-#define PTR(t, p)			static_cast<t *>(PyCapsule_GetPointer((p), #t))
-#define MAKE_PROPS(t, p)	MAKE_PTR(otawa::PropList, static_cast<PropList *>(p))
-#define PROPS(t, p)			static_cast<t *>(PTR(otawa::PropList, (p)))
+#define MAKE_PTR(t, p)		PyLong_FromUnsignedLongLong(reinterpret_cast<unsigned long long>(static_cast<t *>(p)))
+#define PTR(t, h)			reinterpret_cast<t *>(PyLong_AsUnsignedLong(h))
+#define MAKE_PROPS(t, p)	MAKE_PTR(otawa::PropList, p)
+#define PROPS(t, h)			static_cast<t *>(PTR(otawa::PropList, (h)))
+
 
 /****** PropList Management *****/
 
@@ -39,6 +42,7 @@ set_bool_prop(PyObject *self, PyObject *args) {
 	(*id)(props) = val;
 	Py_RETURN_NONE;
 }
+
 
 
 /***** CFGCollection ******/
