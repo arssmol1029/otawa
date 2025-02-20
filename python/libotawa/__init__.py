@@ -89,37 +89,43 @@ class Inst(PropList):
 
 class Edge(PropList):
 
-	def __init__(self, ptr, src, snk, cfg):
+	def __init__(self, ptr, cfg):
 		PropList.__init__(self, ptr)
-		self.src = cfg.blocks[src]
-		self.src.outs.append(self)
-		self.snk = cfg.blocks[snk]
-		self.snk.ins.append(self)
-		self.cfg = cfg
+		self.src = None
+		self.snk = None
 		self.flags = None
+		self.cfg = cfg
+
+	def update(self):
+		if self.flags is None:
+			(flags, src, snk) = ot.get_edge(self.ptr)
+			self.flags = flags
+			self.src = self.cfg.coll.make(src, lambda: Block(src, self.cfg))
+			self.snk = self.cfg.coll.make(src, lambda: Block(snk, self.cfg))
 
 	def get_source(self):
+		self.update()
 		return self.src
 
 	def get_sink(self):
+		self.update()
 		return self.snk
 
 	def get_flags(self):
-		if self.flags is None:
-			self.flags = ot.get_edge_flags(self.ptr)
+		self.update()
 		return self.flags
 
 	def is_taken(self):
-		return self.flags & EdgeFlags.TAKEN.value != 0
+		return self.get_flags() & EdgeFlags.TAKEN.value != 0
 
 	def is_not_taken(self):
-		return self.flags & EdgeFlags.NOT_TAKEN.value != 0
+		return self.get_flags() & EdgeFlags.NOT_TAKEN.value != 0
 
 	def is_return(self):
-		return self.flags & EdgeFlags.RETURN.value != 0
+		return self.get_flags() & EdgeFlags.RETURN.value != 0
 
 	def is_call(self):
-		return self.flags & EdgeFlags.CALL.value != 0
+		return self.get_flags() & EdgeFlags.CALL.value != 0
 
 	def __str__(self):
 		return f"BB {self.snk.get_index()} -> BB {self.src.get_index()} ({self.cfg.get_label()})"
@@ -127,24 +133,27 @@ class Edge(PropList):
 
 class Block(PropList):
 
-	def __init__(self, ptr, index, cfg):
+	def __init__(self, ptr, cfg):
 		PropList.__init__(self, ptr)
-		self.index = index
+		self.index = None
 		self.addr = None
 		self.kind = None
 		self.id = None
 		self.insts = None
 		self.callee = ()
-		self.ins = []
-		self.outs = []
+		self.ins = None
+		self.outs = None
 		self.cfg = cfg
 
 	def update(self):
 		if self.addr is None:
-			(addr, type, id) = ot.get_block(self.ptr)
+			(index, addr, type, id, ins, outs) = ot.get_block(self.ptr)
+			self.index = index
 			self.addr = addr
 			self.type = type
 			self.id = id
+			self.ins = [self.cfg.coll.make(p, lambda: Edge(p, self.cfg)) for p in ins]
+			self.outs = [self.cfg.coll.make(p, lambda: Edge(p, self.cfg)) for p in outs]
 
 	def get_addr(self):
 		self.update()
@@ -158,14 +167,17 @@ class Block(PropList):
 		self.update()
 		return self.id
 
+	def get_index(self):
+		self.update()
+		return self.index
+
 	def get_in_edges(self):
+		self.update()
 		return self.ins
 
 	def get_out_edges(self):
+		self.update()
 		return self.outs
-
-	def get_index(self):
-		return self.index
 
 	def is_basic(self):
 		self.update()
@@ -223,27 +235,28 @@ class Block(PropList):
 
 class CFG(PropList):
 
-	def __init__(self, ptr, index, coll):
+	def __init__(self, ptr, coll):
 		PropList.__init__(self, ptr)
-		self.index = index
+		self.index = None
 		self.label = None
 		self.addr = None
 		self.blocks = None
 		self.edges = None
 		self.coll = coll
 
-	def get_index(self):
-		return self.index
-
 	def update(self):
 		if self.label is None:
-			(label, addr, entry, exit, blocks, edges) = ot.get_cfg(self.ptr)
+			(index, label, addr, entry, exit, blocks) = ot.get_cfg(self.ptr)
+			self.index = index
 			self.label = label
 			self.addr = addr
-			self.blocks = [self.coll.make(p, lambda: Block(p, i, self)) for i, p in enumerate(blocks)]
+			self.blocks = [self.coll.make(p, lambda: Block(p, self)) for p in blocks]
 			self.entry = self.blocks[entry]
 			self.exit = self.blocks[exit]
-			self.edges = [self.coll.make(ptr, lambda: Edge(ptr, src, snk, self)) for (ptr, src, snk) in edges]
+
+	def get_index(self):
+		self.update()
+		return self.index
 
 	def get_label(self):
 		self.update()
@@ -286,7 +299,7 @@ class CFGCollection(PropList, ObjectTracker):
 	def update(self):
 		if self.cfgs is None:
 			self.cfgs = ot.get_cfgs(self.ptr)
-			self.cfgs = [self.make(p, lambda: CFG(p, i, self)) for i, p in enumerate(self.cfgs)]
+			self.cfgs = [self.make(p, lambda: CFG(p, self)) for p in self.cfgs]
 
 	def get_entry(self):
 		self.update()
@@ -295,6 +308,11 @@ class CFGCollection(PropList, ObjectTracker):
 	def get_cfgs(self):
 		self.update()
 		return self.cfgs
+
+	def get_loop(self, block):
+		if not self.provides("otawa::EXTENDED_LOOP_FEATURE"):
+			ws.require("otawa::EXTENDED_LOOP_FEATURE")
+		return ot.loop_of(block.ptr)
 
 	def __str__(self):
 		return f"TASK {self.get_entry().get_label()} @ {hex(self.get_entry().get_addr())}"
@@ -308,6 +326,9 @@ class WorkSpace(PropList, ObjectTracker):
 
 	def require(self, feature):
 		ot.require(self.ptr, feature)
+
+	def provides(self, feature):
+		return ot.provides(self.ptr, feature)
 
 
 def load(path, props):

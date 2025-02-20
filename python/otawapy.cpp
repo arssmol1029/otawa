@@ -5,6 +5,7 @@
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
 #include <otawa/cfg/features.h>
+#include <otawa/cfg/Loop.h>
 #include <otawa/prog/Inst.h>
 using namespace otawa;
 using namespace elm;
@@ -95,31 +96,16 @@ get_cfg(PyObject *self, PyObject *args) {
 		edge_count += v->countOuts();
 	}
 
-	// build edge list
-	PyObject *edges = PyList_New(edge_count);
-	i = 0;
-	for(auto v: *g)
-		for(auto e: v->outEdges()) {
-			PyList_SetItem(edges, i,
-				Py_BuildValue(
-					"Oii",
-					MAKE_PROPS(otawa::Edge, e),
-					e->source()->index(),
-					e->sink()->index()
-				));
-			i++;
-		}
-
 	// return result
 	buf = g->label();
 	return Py_BuildValue(
-				"(skiiOO)",
+				"(iskiiO)",
+				g->index(),
 				buf.asNullTerminated(),
 				g->address().offset(),
 				g->entry()->index(),
 				g->exit()->index(),
-				blocks,
-				edges
+				blocks
 			);
 }
 
@@ -132,10 +118,28 @@ get_block(PyObject *self, PyObject *args) {
 	if(!PyArg_ParseTuple(args, "O", &block_))
 		return NULL;
 	auto block = PROPS(otawa::Block, block_);
-	return Py_BuildValue("kii",
+
+	PyObject *ins = PyList_New(block->countIns());
+	int i = 0;
+	for(auto e: block->inEdges()) {
+		PyList_SetItem(ins, i, MAKE_PROPS(Edge, e));
+		i++;
+	}
+
+	PyObject *outs = PyList_New(block->countOuts());
+	i = 0;
+	for(auto e: block->outEdges()) {
+		PyList_SetItem(outs, i, MAKE_PROPS(Edge, e));
+		i++;
+	}
+
+	return Py_BuildValue("ikiiOO",
+				block->index(),
 				block->address().offset(),
 				block->type(),
-				block->id()
+				block->id(),
+				ins,
+				outs
 			);
 }
 
@@ -170,15 +174,17 @@ get_block_callee(PyObject *self, PyObject *args) {
 /****** Edge ******/
 
 static PyObject *
-get_edge_flags(PyObject *self, PyObject *args) {
+get_edge(PyObject *self, PyObject *args) {
 	PyObject *edge_;
 	if(!PyArg_ParseTuple(args, "O", &edge_))
 		return NULL;
 	auto edge = PROPS(otawa::Edge, edge_);
 
-	return Py_BuildValue("i", edge->flags());
+	return Py_BuildValue("iOO",
+				edge->flags(),
+				MAKE_PROPS(Block, edge->sink()),
+				MAKE_PROPS(Block, edge->source()));
 }
-
 
 
 /****** Inst ******/
@@ -206,6 +212,18 @@ disasm(PyObject *self, PyObject *args) {
 	auto inst = PROPS(otawa::Inst, inst_);
 	buf = _ << inst;
 	return Py_BuildValue("s", buf.asNullTerminated());
+}
+
+
+/****** Loop ******/
+
+static PyObject *
+loop_of(PyObject *self, PyObject *args) {
+	PyObject *block_;
+	if(!PyArg_ParseTuple(args, "O", &block_))
+		return NULL;
+	auto  block = PROPS(Block, block_);
+	return MAKE_PROPS(Loop, Loop::of(block));
 }
 
 
@@ -246,6 +264,18 @@ require(PyObject *self, PyObject *args) {
 	}
 }
 
+static PyObject *
+provides(PyObject *self, PyObject *args) {
+	PyObject *ws_;
+	const char *name;
+	if(!PyArg_ParseTuple(args, "Os", &ws_, &name))
+		return NULL;
+	auto ws = PROPS(otawa::WorkSpace, ws_);
+	DynFeature feature(name);
+	auto res = ws->provides(feature);
+	return res? Py_False : Py_True;
+}
+
 
 /****** Module description ******/
 
@@ -257,28 +287,32 @@ static PyMethodDef OtawaMethods[] = {
 	FUN(new_prop_list, "(no arg) Create a PropList."),
 	FUN(set_bool_prop, "(props, id, bool) Set a boolean property"),
 
-	// CFG
+	// CFGCollection
 	FUN(get_cfg_collection, "(ws) Get the CFG collection"),
 	FUN(get_cfgs, "(cfg collection) Get the list of CFGs"),
 
 	// Block
-	FUN(get_block, "(block) get description of a block: (address, type)"),
+	FUN(get_block, "(block) get description of a block: (index, address, type)"),
 	FUN(get_block_insts, "(block) get the list of instructions"),
 	FUN(get_block_callee, "(block) get the callee index (or -1 if no callee)"),
 
 	// Edge
-	FUN(get_edge_flags, "(edge) get the flags of an edge"),
+	FUN(get_edge, "(edge) get edge information (flags, source, sink)"),
 
 	// Inst
 	FUN(get_inst, "(inst) get instruction description (address, size, kind)"),
 	FUN(disasm, "(inst) get the disassembly of the instruction"),
 
-	// CFGCollection
-	FUN(get_cfg, "(CFG) Get the description of CFG (label, address, entry index, exit index, blocks)"),
+	// Loop
+	FUN(loop_of, "(block) Get the loop containing the block"),
+
+	// CFG
+	FUN(get_cfg, "(CFG) Get the description of CFG (index, label, address, entry index, exit index, blocks)"),
 
 	// workspace
 	FUN(load, "(path, props) Load a binary with props as configuration"),
 	FUN(require, "(ws, feature name) Require a feature."),
+	FUN(provides, "(ws, feature) Test if a feature is provided."),
 
 	{ NULL, NULL, 0, NULL }
 };
