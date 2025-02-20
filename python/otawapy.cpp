@@ -60,7 +60,10 @@ get_bool_prop(PyObject *self, PyObject *args) {
 		return NULL;
 	auto props = PTR(otawa::PropList, props_);
 	auto id = static_cast<p::id<bool> *>(PROPS(AbstractIdentifier, id_));
-	return (*id)(props) ? Py_True : Py_False;
+	if((*id)(props))
+		Py_RETURN_TRUE;
+	else
+		Py_RETURN_FALSE;
 }
 
 
@@ -215,8 +218,8 @@ get_edge(PyObject *self, PyObject *args) {
 
 	return Py_BuildValue("iOO",
 				edge->flags(),
-				MAKE_PROPS(Block, edge->sink()),
-				MAKE_PROPS(Block, edge->source()));
+				MAKE_PROPS(Block, edge->source()),
+				MAKE_PROPS(Block, edge->sink()));
 }
 
 
@@ -306,7 +309,10 @@ provides(PyObject *self, PyObject *args) {
 	auto ws = PROPS(otawa::WorkSpace, ws_);
 	DynFeature feature(name);
 	auto res = ws->provides(feature);
-	return res? Py_False : Py_True;
+	if(res)
+		Py_RETURN_TRUE;
+	else
+		Py_RETURN_FALSE;
 }
 
 static PyObject *
@@ -319,7 +325,14 @@ find_feature(PyObject *self, PyObject *args) {
 		DynFeature dyn(name);
 		feature = dyn;
 	}
-	return MAKE_PROPS(otawa::AbstractFeature, feature);
+	if(feature != nullptr)
+		return MAKE_PROPS(otawa::AbstractFeature, feature);
+	else {
+		static string msg;
+		msg = _ << "no feature " << name ;
+		PyErr_SetString(Error, msg.asNullTerminated());
+		return NULL;
+	}
 }
 
 static PyObject *
@@ -332,7 +345,14 @@ find_id(PyObject *self, PyObject *args) {
 		DynIdentifier<bool> dyn(name);
 		id = &*dyn;
 	}
-	return MAKE_PROPS(otawa::AbstractIdentifier, id);
+	if(id != nullptr)
+		return MAKE_PROPS(otawa::AbstractIdentifier, id);
+	else {
+		static string msg;
+		msg = _ << "no identifier " << name ;
+		PyErr_SetString(Error, msg.asNullTerminated());
+		return NULL;
+	}
 }
 
 

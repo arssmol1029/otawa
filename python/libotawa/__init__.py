@@ -64,6 +64,7 @@ EXTENDED_LOOP_FEATURE = Feature("otawa::EXTENDED_LOOP_FEATURE")
 BACK_EDGE = BoolIdentifier("otawa::BACK_EDGE")
 LOOP_HEADER = BoolIdentifier("otawa::LOOP_HEADER")
 LOOP_EXIT = BoolIdentifier("otawa::LOOP_EXIT")
+LOOP_ENTRY = BoolIdentifier("otawa::LOOP_ENTRY")
 
 COLLECTED_CFG_FEATURE = Feature("otawa::COLLECTED_CFG_FEATURE")
 
@@ -163,7 +164,7 @@ class Edge(PropList):
 			(flags, src, snk) = ot.get_edge(self.ptr)
 			self.flags = flags
 			self.src = self.cfg.coll.make(src, lambda: Block(src, self.cfg))
-			self.snk = self.cfg.coll.make(src, lambda: Block(snk, self.cfg))
+			self.snk = self.cfg.coll.make(snk, lambda: Block(snk, self.cfg))
 
 	def get_source(self):
 		self.update()
@@ -190,7 +191,7 @@ class Edge(PropList):
 		return self.get_flags() & EdgeFlags.CALL.value != 0
 
 	def __str__(self):
-		return f"BB {self.snk.get_index()} -> BB {self.src.get_index()} ({self.cfg.get_label()})"
+		return f"BB {self.src.get_index()} -> BB {self.snk.get_index()} ({self.cfg.get_label()})"
 
 
 class Block(PropList):
