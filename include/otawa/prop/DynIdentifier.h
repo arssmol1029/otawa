@@ -33,6 +33,7 @@ class DynIdentifier {
 public:
 	inline DynIdentifier(cstring name): _name(name), _id(0) { }
 	inline cstring name(void) const { return _name; }
+	inline AbstractIdentifier& operator*() const { return id(); }
 
 	const T &operator()(const PropList &props) const { return id()(props); }
 	const T &operator()(const PropList *props) const { return id()(props); }

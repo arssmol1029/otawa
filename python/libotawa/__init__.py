@@ -1,6 +1,71 @@
+#
+#	python API
+#
+#	This file is part of OTAWA
+#	Copyright (c) 2025, IRIT UPS.
+#
+#	OTAWA is free software; you can redistribute it and/or modify
+#	it under the terms of the GNU General Public License as published by
+#	the Free Software Foundation; either version 2 of the License, or
+#	(at your option) any later version.
+#
+#	OTAWA is distributed in the hope that it will be useful,
+#	but WITHOUT ANY WARRANTY; without even the implied warranty of
+#	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#	GNU General Public License for more details.
+#
+#	You should have received a copy of the GNU General Public License
+#	along with OTAWA; if not, write to the Free Software
+#	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+#
 
 import otawapy as ot
 from enum import Enum
+
+class Feature:
+
+	def __init__(self, id):
+		self.id = id
+		self.ptr = None
+
+	def get_ptr(self):
+		if self.ptr is None:
+			self.ptr = ot.find_feature(self.id)
+		return self.ptr
+
+
+class Identifier:
+
+	def __init__(self, id):
+		self.id = id
+		self.ptr  = None
+
+	def get_ptr(self):
+		if self.ptr is None:
+			self.ptr = ot.find_id(self.id)
+		return self.ptr
+
+
+class BoolIdentifier(Identifier):
+
+	def __init__(self, id):
+		Identifier.__init__(self, id)
+
+	def get(self, props):
+		return ot.get_bool_prop(props.ptr, self.get_ptr())
+
+	def set(self, props, val):
+		ot.set_bool_prop(props.ptr, self.get_ptr(), val)
+
+
+VERBOSE = BoolIdentifier("otawa::VERBOSE")
+
+EXTENDED_LOOP_FEATURE = Feature("otawa::EXTENDED_LOOP_FEATURE")
+BACK_EDGE = BoolIdentifier("otawa::BACK_EDGE")
+LOOP_HEADER = BoolIdentifier("otawa::LOOP_HEADER")
+LOOP_EXIT = BoolIdentifier("otawa::LOOP_EXIT")
+
+COLLECTED_CFG_FEATURE = Feature("otawa::COLLECTED_CFG_FEATURE")
 
 
 class BlockType(Enum):
@@ -45,9 +110,6 @@ class PropList:
 	@staticmethod
 	def new():
 		return PropList(ot.new_prop_list())
-
-	def set_bool(self, id, val):
-		ot.set_bool_prop(self.ptr, id, val)
 
 
 class Inst(PropList):
@@ -292,7 +354,7 @@ class CFGCollection(PropList, ObjectTracker):
 
 	@staticmethod
 	def get(ws):
-		ws.require("otawa::COLLECTED_CFG_FEATURE")
+		ws.require(COLLECTED_CFG_FEATURE)
 		ptr = ot.get_cfg_collection(ws.ptr)
 		return CFGCollection(ptr, ws)
 
@@ -325,10 +387,10 @@ class WorkSpace(PropList, ObjectTracker):
 		ObjectTracker.__init__(self)
 
 	def require(self, feature):
-		ot.require(self.ptr, feature)
+		ot.require(self.ptr, feature.get_ptr())
 
 	def provides(self, feature):
-		return ot.provides(self.ptr, feature)
+		return ot.provides(self.ptr, feature.get_ptr())
 
 
 def load(path, props):

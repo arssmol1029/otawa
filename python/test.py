@@ -4,7 +4,9 @@ import libotawa
 
 
 props = libotawa.PropList.new()
-props.set_bool("otawa::VERBOSE", True)
+#props.set_bool("otawa::VERBOSE", True)
+libotawa.VERBOSE.set(props, True)
+
 ws = libotawa.load("../test/benchs/bs.elf", props)
 cfgs = libotawa.CFGCollection.get(ws)
 

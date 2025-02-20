@@ -1,9 +1,30 @@
+/*
+ *	Python interface
+ *
+ *	This file is part of OTAWA
+ *	Copyright (c) 2025, IRIT UPS.
+ *
+ *	OTAWA is free software; you can redistribute it and/or modify
+ *	it under the terms of the GNU General Public License as published by
+ *	the Free Software Foundation; either version 2 of the License, or
+ *	(at your option) any later version.
+ *
+ *	OTAWA is distributed in the hope that it will be useful,
+ *	but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *	GNU General Public License for more details.
+ *
+ *	You should have received a copy of the GNU General Public License
+ *	along with OTAWA; if not, write to the Free Software
+ *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ */
 
 // https://docs.python.org/3/extending/extending.html
 
 #include <elm/types.h>
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
+#include <otawa/prop/DynIdentifier.h>
 #include <otawa/cfg/features.h>
 #include <otawa/cfg/Loop.h>
 #include <otawa/prog/Inst.h>
@@ -32,14 +53,26 @@ new_prop_list(PyObject *self, PyObject *args) {
 
 
 static PyObject *
-set_bool_prop(PyObject *self, PyObject *args) {
+get_bool_prop(PyObject *self, PyObject *args) {
 	PyObject *props_;
-	const char *name;
-	int val;
-	if(!PyArg_ParseTuple(args, "Osp", &props_, &name, &val))
+	PyObject *id_;
+	if(!PyArg_ParseTuple(args, "OO", &props_, &id_))
 		return NULL;
 	auto props = PTR(otawa::PropList, props_);
-	auto id = static_cast<p::id<bool> *>(AbstractIdentifier::find(name));
+	auto id = static_cast<p::id<bool> *>(PROPS(AbstractIdentifier, id_));
+	return (*id)(props) ? Py_True : Py_False;
+}
+
+
+static PyObject *
+set_bool_prop(PyObject *self, PyObject *args) {
+	PyObject *props_;
+	PyObject *id_;
+	int val;
+	if(!PyArg_ParseTuple(args, "OOp", &props_, &id_, &val))
+		return NULL;
+	auto props = PTR(otawa::PropList, props_);
+	auto id = static_cast<p::id<bool> *>(PROPS(AbstractIdentifier, id_));
 	(*id)(props) = val;
 	Py_RETURN_NONE;
 }
@@ -249,13 +282,13 @@ load(PyObject *self, PyObject *args) {
 static PyObject *
 require(PyObject *self, PyObject *args) {
 	PyObject *ws_;
-	const char *name;
-	if(!PyArg_ParseTuple(args, "Os", &ws_, &name))
+	PyObject *feat_;
+	if(!PyArg_ParseTuple(args, "OO", &ws_, &feat_))
 		return NULL;
 	try {
 		auto ws = PROPS(otawa::WorkSpace, ws_);
-		DynFeature feature(name);
-		ws->require(feature);
+		auto feature = PROPS(otawa::AbstractFeature, feat_);
+		ws->require(*feature);
 		Py_RETURN_NONE;
 	}
 	catch(elm::Exception& e) {
@@ -276,6 +309,32 @@ provides(PyObject *self, PyObject *args) {
 	return res? Py_False : Py_True;
 }
 
+static PyObject *
+find_feature(PyObject *self, PyObject *args) {
+	const char *name;
+	if(!PyArg_ParseTuple(args, "s", &name))
+		return NULL;
+	auto feature = AbstractIdentifier::find(name);
+	if(feature == nullptr) {
+		DynFeature dyn(name);
+		feature = dyn;
+	}
+	return MAKE_PROPS(otawa::AbstractFeature, feature);
+}
+
+static PyObject *
+find_id(PyObject *self, PyObject *args) {
+	const char *name;
+	if(!PyArg_ParseTuple(args, "s", &name))
+		return NULL;
+	auto id = AbstractIdentifier::find(name);
+	if(id == nullptr) {
+		DynIdentifier<bool> dyn(name);
+		id = &*dyn;
+	}
+	return MAKE_PROPS(otawa::AbstractIdentifier, id);
+}
+
 
 /****** Module description ******/
 
@@ -285,6 +344,7 @@ static PyMethodDef OtawaMethods[] = {
 
 	// properties
 	FUN(new_prop_list, "(no arg) Create a PropList."),
+	FUN(get_bool_prop, "(props, id) Get a boolean property"),
 	FUN(set_bool_prop, "(props, id, bool) Set a boolean property"),
 
 	// CFGCollection
@@ -310,9 +370,13 @@ static PyMethodDef OtawaMethods[] = {
 	FUN(get_cfg, "(CFG) Get the description of CFG (index, label, address, entry index, exit index, blocks)"),
 
 	// workspace
-	FUN(load, "(path, props) Load a binary with props as configuration"),
 	FUN(require, "(ws, feature name) Require a feature."),
 	FUN(provides, "(ws, feature) Test if a feature is provided."),
+
+	// top-level
+	FUN(load, "(path, props) Load a binary with props as configuration"),
+	FUN(find_feature, "(name) Find a feature"),
+	FUN(find_id, "(name) Find an identifier"),
 
 	{ NULL, NULL, 0, NULL }
 };
