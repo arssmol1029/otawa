@@ -38,42 +38,42 @@ namespace sem {
 // NOTE:	a, b, d, cond, sr, jump, type, addr, reg are field of "inst" class
 // NOTE:    Please you may refer to the constructors later for better comprehension.
 typedef enum opcode {
-	NOP = 0,
-	BRANCH,		// perform a branch on content of register a
-	TRAP,		// perform a trap
-	STOP,		// stop the execution of the block
-	CONT = STOP, 
-	IF,			// (deprecated!) jump to 'j' if (sr cond ri) is true, else doesn't jump (deprecated).
-	LOAD,		// rd <- MEM_rb(ra)
-	STORE,		// MEM_rb(ra) <- rd
-	SCRATCH,	// d <- T
-	SET,		// d <- a
-	SETI,		// d <- cst
-	SETP,		// page(d) <- cst
-	CMP,		// d <- a ~ b
-	CMPU,		// d <- a ~u b
-	ADD,		// d <- a + b
-	SUB,		// d <- a - b
-	SHL,		// d <- unsigned(a) << b
-	SHR,		// d <- unsigned(a) >> b
-	ASR,		// d <- a >> b
-	NEG,		// d <- -a
-	NOT,		// d <- ~a
-	AND,		// d <- a & b
-	OR,			// d <- a | b
-	XOR,		// d <- a ^ b
-	MUL,		// d <- a * b
-	MULU,		// d <- unsigned(a) * unsigned(b)
-	DIV,		// d <- a / b
-	DIVU,		// d <- unsigned(a) / unsigned(b)
-	MOD,		// d <- a % b
-	MODU,		// d <- unsigned(a) % unsigned(b)
-	SPEC,		// special instruction (d: code, cst: sub-code)
-	MULH,		// d <- (a * b) >> bitlength(d)
-	ASSUME,		// assume that the condition 'c' in the status register 's' is true ('c' and 's' are parameter names in the constructor)
-	FORK,		// creates two executions paths: one at pc+1, other at pc + jump + 1
-	JOIN,		// join two values
-	MEET		// meet two values
+	NOP 	= 0,
+	BRANCH	= 1,	// perform a branch on content of register a
+	TRAP	= 2,	// perform a trap
+	STOP	= 3,	// stop the execution of the block
+	CONT	= STOP,
+	IF		= 4,	// (deprecated!) jump to 'j' if (sr cond ri) is true, else doesn't jump (deprecated).
+	LOAD	= 5,	// rd <- MEM_rb(ra)
+	STORE	= 6,	// MEM_rb(ra) <- rd
+	SCRATCH	= 7,	// d <- T
+	SET		= 8,	// d <- a
+	SETI	= 9,	// d <- cst
+	SETP	= 10,	// page(d) <- cst
+	CMP		= 11,	// d <- a ~ b
+	CMPU	= 12,	// d <- a ~u b
+	ADD		= 13,	// d <- a + b
+	SUB		= 14,	// d <- a - b
+	SHL		= 15,	// d <- unsigned(a) << b
+	SHR		= 16,	// d <- unsigned(a) >> b
+	ASR		= 17,	// d <- a >> b
+	NEG		= 18,	// d <- -a
+	NOT		= 19,	// d <- ~a
+	AND		= 20,	// d <- a & b
+	OR		= 21,	// d <- a | b
+	XOR		= 22,	// d <- a ^ b
+	MUL		= 23,	// d <- a * b
+	MULU	= 24,	// d <- unsigned(a) * unsigned(b)
+	DIV		= 25,	// d <- a / b
+	DIVU	= 26,	// d <- unsigned(a) / unsigned(b)
+	MOD		= 27,	// d <- a % b
+	MODU	= 28,	// d <- unsigned(a) % unsigned(b)
+	SPEC	= 29,	// special instruction (d: code, cst: sub-code)
+	MULH	= 30,	// d <- (a * b) >> bitlength(d)
+	ASSUME	= 31,	// assume that the condition 'c' in the status register 's' is true ('c' and 's' are parameter names in the constructor)
+	FORK	= 32,	// creates two executions paths: one at pc+1, other at pc + jump + 1
+	JOIN	= 33,	// join two values
+	MEET	= 34	// meet two values
 } opcode;
 
 
@@ -97,18 +97,18 @@ typedef enum cond_t {
 
 // types for load and store
 typedef enum type_t {
-	NO_TYPE = 0,
-	INT8 = 1,
-	INT16 = 2,
-	INT32 = 3,
-	INT64 = 4,
-	UINT8 = 5,
-	UINT16 = 6,
-	UINT32 = 7,
-	UINT64 = 8,
-	FLOAT32 = 9,
-	FLOAT64 = 10,
-	MAX_TYPE = 11
+	NO_TYPE		= 0,
+	INT8 		= 1,
+	INT16 		= 2,
+	INT32 		= 3,
+	INT64 		= 4,
+	UINT8 		= 5,
+	UINT16 		= 6,
+	UINT32 		= 7,
+	UINT64 		= 8,
+	FLOAT32 	= 9,
+	FLOAT64 	= 10,
+	MAX_TYPE	= 11
 } type_t;
 
 // useful types
@@ -157,7 +157,7 @@ typedef struct inst {
 	inline type_t type(void) const { return type_t(b() & 0xFF); }
 	inline int memIndex(void) const { return (b() & 0xFF00) >> 8; }
 
-	// "if" instruction 
+	// "if" instruction
 	inline cond_t cond(void) const { return cond_t(d()); }
 
     /**

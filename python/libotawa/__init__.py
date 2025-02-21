@@ -20,6 +20,7 @@
 #
 
 import otawapy as ot
+from libotawa.sem import *
 from enum import Enum
 
 class Feature:
@@ -121,6 +122,7 @@ class Inst(PropList):
 		self.size = None
 		self.kind = None
 		self.disasm = None
+		self.sem = None
 
 	def update(self):
 		if self.addr is None:
@@ -145,6 +147,12 @@ class Inst(PropList):
 		if self.disasm is None:
 			self.disasm = ot.disasm(self.ptr)
 		return self.disasm
+
+	def get_sem_insts(self):
+		if self.sem is None:
+			sem = ot.sem_insts(self.ptr)
+			self.sem = [SemInst(op, d, a, b) for (op, d, a, b) in sem]
+		return self.sem
 
 	def __str__(self):
 		return f"INST @ {self.get_addr()}"

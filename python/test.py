@@ -34,4 +34,6 @@ for g in cfgs.get_cfgs():
 		if v.is_basic():
 			for i in v.get_insts():
 				print("\t\t", hex(i.get_addr()), i.get_disasm())
+				for si in i.get_sem_insts():
+					print("\t\t\t", si)
 

@@ -28,6 +28,7 @@
 #include <otawa/cfg/features.h>
 #include <otawa/cfg/Loop.h>
 #include <otawa/prog/Inst.h>
+#include <otawa/sem.h>
 using namespace otawa;
 using namespace elm;
 
@@ -250,6 +251,22 @@ disasm(PyObject *self, PyObject *args) {
 	return Py_BuildValue("s", buf.asNullTerminated());
 }
 
+static PyObject *
+sem_insts(PyObject *self, PyObject *args) {
+	static sem::Block block;
+	PyObject *inst_;
+	if(!PyArg_ParseTuple(args, "O", &inst_))
+		return NULL;
+	auto inst = PROPS(otawa::Inst, inst_);
+	block.clear();
+	inst->semInsts(block);
+	PyObject *insts = PyList_New(block.count());
+	for(int i = 0; i < block.count(); i++)
+		PyList_SetItem(insts, i,
+			Py_BuildValue("(iiii)", block[i].op, block[i].d(), block[i].a(), block[i].b()));
+	return insts;
+}
+
 
 /****** Loop ******/
 
@@ -382,6 +399,7 @@ static PyMethodDef OtawaMethods[] = {
 	// Inst
 	FUN(get_inst, "(inst) get instruction description (address, size, kind)"),
 	FUN(disasm, "(inst) get the disassembly of the instruction"),
+	FUN(sem_insts, "(int) get list of semantic instructions [(op, d, a, b)]"),
 
 	// Loop
 	FUN(loop_of, "(block) Get the loop containing the block"),
