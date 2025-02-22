@@ -84,21 +84,3 @@ class PropList:
 		return PropList(ot.new_prop_list())
 
 
-class WorkSpace(PropList, ObjectTracker):
-
-	def __init__(self, ptr):
-		PropList.__init__(self, ptr)
-		ObjectTracker.__init__(self)
-
-	def require(self, feature):
-		ot.require(self.ptr, feature.get_ptr())
-
-	def provides(self, feature):
-		return ot.provides(self.ptr, feature.get_ptr())
-
-
-def load(path, props):
-	"""Load the file at provided path."""
-	return WorkSpace(ot.load(path, props.ptr))
-
-VERBOSE = BoolIdentifier("otawa::VERBOSE")

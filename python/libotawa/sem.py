@@ -98,7 +98,7 @@ class SemInst:
 		Op.LOAD:	lambda x: x.fix_type(),
 		Op.STORE:	lambda x: x.fix_type(),
 		Op.SETI:	lambda x: x.fix_cst(),
-		Op.SETP:	lambda x: x.fix_cst()
+		Op.SETP:	lambda x: x.fix_cst(),
 	}
 
 	def __init__(self, op, d, a, b):
@@ -156,6 +156,7 @@ class SemInst:
 		Op.SET:		lambda x: x.str_as_set(),
 		Op.SETI:	lambda x: x.str_as_seti(),
 		Op.SCRATCH:	lambda x: x.str_as_scratch(),
+		Op.BRANCH:	lambda x: x.str_as_branch()
 	}
 
 	@staticmethod
@@ -185,6 +186,9 @@ class SemInst:
 
 	def str_as_scratch(self):
 		return f"{self.reg_to_str(self.d)} <- T"
+
+	def str_as_branch(self):
+		return f"JUMP {self.reg_to_str(self.d)}"
 
 	def __str__(self):
 		try:

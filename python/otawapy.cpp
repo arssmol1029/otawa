@@ -280,6 +280,43 @@ loop_of(PyObject *self, PyObject *args) {
 }
 
 
+/****** Register *****/
+
+
+
+/****** Platform ******/
+
+static PyObject *
+reg_count(PyObject *self, PyObject *args) {
+	PyObject *pf_;
+	if(!PyArg_ParseTuple(args, "O", &pf_))
+		return NULL;
+	auto pf = PTR(otawa::hard::Platform, pf_);
+	return PyLong_FromLong(pf->regCount());
+}
+
+
+static PyObject *
+get_SP(PyObject *self, PyObject *args) {
+	PyObject *pf_;
+	if(!PyArg_ParseTuple(args, "O", &pf_))
+		return NULL;
+	auto pf = PTR(otawa::hard::Platform, pf_);
+	return MAKE_PTR(const otawa::hard::Register, pf->getSP());
+}
+
+/***** Proccess ******/
+
+static PyObject *
+get_platform_process(PyObject *self, PyObject *args) {
+	PyObject *proc_;
+	if(!PyArg_ParseTuple(args, "O", &proc_))
+		return NULL;
+	auto proc = PROPS(otawa::Process, proc_);
+	return MAKE_PTR(otawa::hard::Platform, proc->platform());
+}
+
+
 /***** WorkSpace ******/
 
 static PyObject *
@@ -316,6 +353,18 @@ require(PyObject *self, PyObject *args) {
 		return NULL;
 	}
 }
+
+
+static PyObject *
+get_process_workspace(PyObject *self, PyObject *args) {
+	PyObject *ws_;
+	if(!PyArg_ParseTuple(args, "O", &ws_))
+		return NULL;
+	WorkSpace *ws = PROPS(otawa::WorkSpace, ws_);
+	Process *proc = ws->process();
+	return MAKE_PROPS(otawa::Process, proc);
+}
+
 
 static PyObject *
 provides(PyObject *self, PyObject *args) {
@@ -373,6 +422,18 @@ find_id(PyObject *self, PyObject *args) {
 }
 
 
+/****** Register ******/
+
+static PyObject *
+get_reg_id(PyObject *self, PyObject *args) {
+	PyObject *reg_;
+	if(!PyArg_ParseTuple(args, "O", &reg_))
+		return NULL;
+	auto reg = PTR(const otawa::hard::Register, reg_);
+	return PyLong_FromLong(reg->id());
+}
+
+
 /****** Module description ******/
 
 #define FUN(f, h) { #f, f, METH_VARARGS, h }
@@ -407,9 +468,20 @@ static PyMethodDef OtawaMethods[] = {
 	// CFG
 	FUN(get_cfg, "(CFG) Get the description of CFG (index, label, address, entry index, exit index, blocks)"),
 
+	// Platform
+	FUN(reg_count, "(platform) get count of registers"),
+	FUN(get_SP, "(pletform) get SP register"),
+
+	// Register
+	FUN(get_reg_id, "(register) get unique identifier of register"),
+
+	// Process
+	FUN(get_platform_process, "(process) get the platform"),
+
 	// workspace
 	FUN(require, "(ws, feature name) Require a feature."),
 	FUN(provides, "(ws, feature) Test if a feature is provided."),
+	FUN(get_process_workspace, "(ws) get the process"),
 
 	// top-level
 	FUN(load, "(path, props) Load a binary with props as configuration"),
