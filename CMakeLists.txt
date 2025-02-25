@@ -227,16 +227,6 @@ if(OTAWA_TEST)
 endif()
 
 
-# Python install
-find_package(Python3)
-#message(STATUS "Python: INT=${Python3_INTERPRETER} EXEC=${Python3_EXECUTABLE} VERS=")
-if(Python3_FOUND)
-	set(WITH_PYTHON yes)
-	set(MYPYTHON_VERSION "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
-	add_subdirectory(python)
-endif()
-
-
 # build configuration file
 configure_file (
 	"${PROJECT_SOURCE_DIR}/config.in"
