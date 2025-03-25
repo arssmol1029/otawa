@@ -135,19 +135,6 @@ namespace otawa {
  *	* logFor() -- test the logging level.
  */
 
-/*class StatOutput: public StatCollector::Collector {
-public:
-	StatOutput(Output& out): _out(out) { }
-	virtual ~StatOutput() { }
-	virtual void collect(const Address &address, t::uint32 size, int value, const ContextualPath& ctx) {
-		_out << value << "\t" << address << "\t" << size << "\t" <<  ctx << io::endl;
-	}
-
-private:
-	Output& _out;
-};*/
-
-
 /**
  * @class LogOption
  * Defines a command line option supporting log level
@@ -165,7 +152,7 @@ LogOption::LogOption(option::Manager& man)
 : option::AbstractValueOption(Make(man)
 	.cmd("--log")
 	.description("select level of log (one of proc, deps, cfg, bb or inst)")
-	.argDescription("LEVEL")),
+	.argDescription("LEVEL").minor()),
 log_level(Processor::LOG_NONE)
 { }
 
@@ -179,7 +166,7 @@ LogOption::LogOption(option::Manager *man)
 : option::AbstractValueOption(Make(man)
 	.cmd("--log")
 	.description("select level of log (one of proc, deps, cfg, bb or inst)")
-	.argDescription("LEVEL")),
+	.argDescription("LEVEL").minor()),
 log_level(Processor::LOG_NONE)
 { }
 
@@ -288,22 +275,21 @@ void LogOption::process(String arg) {
  */
 Application::Application(const Make& make):
 	Manager(Make(make).help().version()),
-	//help(option::SwitchOption::Make(*this).cmd("-h").cmd("--help").description("display this help")),
 	verbose(option::SwitchOption::Make(*this).cmd("-v").cmd("--verbose").description("verbose display of the process (same as --log bb)")),
-	dump(option::SwitchOption::Make(*this).cmd("--dump").description("dump results of all analyzes")),
+	dump(option::SwitchOption::Make(*this).minor().cmd("--dump").description("dump results of all analyzes")),
 	sets(option::ListOption<string>::Make(*this).cmd("--add-prop").description("set a configuration property").argDescription("ID=VALUE")),
 	params(option::ListOption<string>::Make(*this).cmd("--load-param").description("add a load parameter").argDescription("ID=VALUE")),
 	ff(option::ListOption<string>::Make(*this).cmd("--flowfacts").cmd("-f").description("select the flowfacts to load").argDescription("PATH")),
-	work_dir(option::Value<string>::Make(*this).cmd("--work-dir").description("change the working directory").arg("PATH")),
-	dump_to(option::Value<string>::Make(*this).cmd("--dump-to").description("dump the results of analyzes to PATH").arg("PATH")),
-	record_stats(option::SwitchOption::Make(this).cmd("--stats").help("outputs available statistics in work directory")),
-	log_for(option::ListOption<string>::Make(this).cmd("--log-for").help("only apply logging to the given processor")),
-	dump_for(option::ListOption<string>::Make(this).cmd("--dump-for").help("dump results of the named analyzes").arg("ANALYSIS NAME")),
+	work_dir(option::Value<string>::Make(*this).minor().cmd("--work-dir").description("change the working directory").arg("PATH")),
+	dump_to(option::Value<string>::Make(*this).minor().cmd("--dump-to").description("dump the results of analyzes to PATH").arg("PATH")),
+	record_stats(option::SwitchOption::Make(this).minor().cmd("--stats").help("outputs available statistics in work directory")),
+	log_for(option::ListOption<string>::Make(this).minor().cmd("--log-for").help("only apply logging to the given processor")),
+	dump_for(option::ListOption<string>::Make(this).minor().cmd("--dump-for").help("dump results of the named analyzes").arg("ANALYSIS NAME")),
 	view(option::SwitchOption::Make(*this).cmd("-W").cmd("--views").description("dump views of the executable.")),
-	global_stats(option::SwitchOption::Make(*this).cmd("--global-stats").help("generate global statistics.")),
-	global_stats_for(option::ListOption<string>::Make(this).cmd("--global-stats-for").arg("PROCESSOR_NAME").help("generate global stats for the processor.")),
-	global_stats_to(option::Value<string>::Make(this).cmd("--global-stats-to").arg("PATH").help("generate global stats to this file")),
-	post_cond(option::Switch::Make(*this).cmd("--postcond").help("enable postcondition checking")),
+	global_stats(option::SwitchOption::Make(*this).minor().cmd("--global-stats").help("generate global statistics.")),
+	global_stats_for(option::ListOption<string>::Make(this).minor().cmd("--global-stats-for").arg("PROCESSOR_NAME").help("generate global stats for the processor.")),
+	global_stats_to(option::Value<string>::Make(this).minor().cmd("--global-stats-to").arg("PATH").help("generate global stats to this file")),
+	post_cond(option::Switch::Make(*this).minor().cmd("--postcond").help("enable postcondition checking")),
 	log_level(*this),
 	props2(0),
 	ws(0)

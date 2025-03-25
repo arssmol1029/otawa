@@ -49,10 +49,10 @@ namespace otawa {
 ////
 CFGApplication::CFGApplication(const Make& make)
 	:	Application(make),
-		cfg_raw(make_switch().cmd("--cfg-raw").help("do not perform any CFG transformation to support architecture features")),
-		cfg_virtualize(make_switch().cmd("--cfg-virtualize").help("duplicate called CFG according to their call sites")),
-		cfg_unroll(make_switch().cmd("--cfg-unroll").help("unroll the first iteration of each loop")),
-		no_cfg_tune(option::SwitchOption::Make(*this).cmd("--cfg-no-tune").description("disable tuning of CFGs for more user friendly work"))
+		cfg_raw(make_switch().minor().cmd("--cfg-raw").help("do not perform any CFG transformation to support architecture features")),
+		cfg_virtualize(make_switch().minor().cmd("--cfg-virtualize").help("duplicate called CFG according to their call sites")),
+		cfg_unroll(make_switch().minor().cmd("--cfg-unroll").help("unroll the first iteration of each loop")),
+		no_cfg_tune(option::SwitchOption::Make(*this).minor().cmd("--cfg-no-tune").description("disable tuning of CFGs for more user friendly work"))
 { }
 
 
