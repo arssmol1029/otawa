@@ -31,6 +31,7 @@
 
 #include <otawa/hard/Processor.h>
 #include <otawa/hard/Platform.h>
+#include <otawa/hard/BHT.h>
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
 #include <otawa/proc/ProcessorPlugin.h>
@@ -505,6 +506,8 @@ void Script::work(WorkSpace *ws) {
 	if(pf) {
 		if(logFor(LOG_DEPS))
 			log << "\tfound platform description.\n";
+
+		// configure pipeline
 		xom::Element *proc = pf->getFirstChildElement("processor");
 		if(proc) {
 			PROCESSOR_ELEMENT(props) = proc;
@@ -519,18 +522,31 @@ void Script::work(WorkSpace *ws) {
 					log << "\tprocessor configuration found at " << *proc << io::endl;
 			}
 		}
+
+		// configure caches
 		xom::Element *cache = pf->getFirstChildElement("cache-config");
 		if(cache) {
 			CACHE_CONFIG_ELEMENT(props) = cache;
 			if(logFor(LOG_DEPS))
 				log << "\tcache configuration found.\n";
 		}
+
+		// configure memory
 		xom::Element *mem = pf->getFirstChildElement("memory");
 		if(mem) {
 			MEMORY_ELEMENT(props) = mem;
 			if(logFor(LOG_DEPS))
 				log << "\tmemory configuration found.\n";
 		}
+
+		// configure BHT
+		xom::Element *bht = pf->getFirstChildElement("bht");
+		if(bht != nullptr) {
+			hard::BHT_ELEMENT(props) = bht;
+			if(logFor(LOG_DEPS))
+				log << "BHT configuration found.\n";
+		}
+
 	}
 	else if(logFor(LOG_DEPS))
 		log << "\tno platform description.\n";

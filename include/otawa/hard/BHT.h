@@ -55,7 +55,7 @@ private:
 	int correct_not_taken_penalty;
 	int incorrect_not_taken_penalty;
 	predict_t def_predict;
-	
+
 	SERIALIZABLE(BHT, ELM_BASE(PureCache) &
 		DFIELD(cond_penalty, 10) &
 		DFIELD(indirect_penalty, 10) &
@@ -70,7 +70,7 @@ private:
 public:
 	BHT(void);
 	virtual ~BHT(void);
-	
+
 	// Modifiers
 	inline void setCondPenalty(int time) { cond_penalty = time; }
 	inline void setIndirectPenalty(int time) { indirect_penalty = time; }
@@ -80,7 +80,7 @@ public:
 	inline void setCorrectNotTakenPenalty(int time) { correct_not_taken_penalty = time; }
 	inline void setIncorrectNotTakenPenalty(int time) { incorrect_not_taken_penalty = time; }
 	inline void setDefaultPrediction(predict_t def) { def_predict = def; }
-	
+
 	// Accessors
 	inline int getCondPenalty(void) const { return cond_penalty; }
 	inline int getIndirectPenalty(void) const { return indirect_penalty; }
@@ -95,10 +95,10 @@ public:
 	int actualDefaultPrediction(Address branch, Address target);
 };
 
-extern p::feature BHT_FEATURE;
 extern Identifier<BHT *> BHT_CONFIG;
 extern Identifier<xom::Element *> BHT_ELEMENT;
 extern Identifier<elm::sys::Path> BHT_PATH;
+extern p::feature BHT_FEATURE;
 
 } } // otawa::hard
 

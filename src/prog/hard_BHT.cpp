@@ -55,6 +55,7 @@ public:
 protected:
 
 	void lookupConfig(const PropList& props) {
+
 		// look for BHT descriptor
 		bht = BHT_CONFIG(props);
 		if(bht != nullptr)
