@@ -425,9 +425,9 @@ void Processor::run(WorkSpace *ws) {
 	// pre-processing actions
 	if(!isQuiet()) {
 		if(logFor(LOG_CFG))
-			log << "Starting " << name() << " (" << version() << ')' << io::endl;
+			log << io::BOLD << io::BRIGHT_MAGENTA <<  "Starting " << name() << " (" << version() << ')' << io::PLAIN << io::endl;
 		else if(logFor(LOG_PROC))
-			log << "RUNNING: " << name() << " (" << version() << ')' << io::endl;
+			log << io::BOLD << io::MAGENTA << "RUNNING: " << name() << " (" << version() << ')' << io::PLAIN << io::endl;
 	}
 
 	// record time
@@ -448,7 +448,7 @@ void Processor::run(WorkSpace *ws) {
 
 	// Post-processing actions
 	if(!isQuiet() && logFor(LOG_CFG))
-		log << "Ending " << name();
+		log << io::BOLD << io::BRIGHT_MAGENTA << "Ending " << name() << io::PLAIN;
 	if(isTimed()) {
 		swatch.stop();
 		if(recordsStats())
@@ -472,8 +472,9 @@ void Processor::run(WorkSpace *ws) {
 	// dump if required
 	if(isDumping()) {
 		Output out(*_dump);
-		out << "DUMP: " << name() << io::endl;
+		out << io::BOLD << io::CYAN << "DUMP: " << name() << io::PLAIN << io::WHITE << io::endl;
 		dump(ws, out);
+		out << io::PLAIN << io::endl;
 		if((flags & CLOSE_DUMP) != 0) {
 			flags &= ~CLOSE_DUMP;
 			delete _dump;
@@ -633,7 +634,7 @@ void Processor::requireDyn(WorkSpace *ws, const PropList& props) {
  * @param message	Message to display.
  */
 void Processor::warn(const String& message) {
-	log << io::BRIGHT_BLUE << io::BOLD << "WARNING: " << io::PLAIN;
+	log << io::BRIGHT_YELLOW << io::BOLD << "WARNING: " << io::PLAIN;
 	if(!logFor(LOG_FUN))
 		log << io::WHITE << name() << ' ' << version() << ": " << io::PLAIN;
 	log << message << io::endl;

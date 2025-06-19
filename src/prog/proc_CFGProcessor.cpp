@@ -20,6 +20,8 @@
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include <elm/io/ansi.h>
+
 #include <otawa/proc/CFGProcessor.h>
 #include <otawa/cfg/CFGInfo.h>
 #include <otawa/cfg.h>
@@ -104,7 +106,7 @@ void CFGProcessor::cleanup(otawa::WorkSpace *ws) {
 void CFGProcessor::processAll(WorkSpace *ws) {
 	for(auto g: *_coll) {
 		if(logFor(LOG_CFG))
-			log << "\tprocess CFG " << g->label() << io::endl;
+			log << io::BOLD << "\tprocess CFG " << g->label() << io::PLAIN << io::endl;
 		_cfg = g;
 		processCFG(ws, g);
 	}
@@ -200,7 +202,7 @@ void CFGProcessor::destroy(WorkSpace *ws) {
 ///
 void CFGProcessor::dump(WorkSpace *ws, Output& out) {
 	for(auto g: *_coll) {
-		out << "CFG " << g << io::endl;
+		out << io::BOLD << "CFG " << g << io::PLAIN << io::endl;
 		dumpCFG(g, out);
 	}
 }

@@ -21,6 +21,7 @@
 
 #include <elm/data/List.h>
 #include <elm/deprecated.h>
+#include <elm/io/ansi.h>
 #include <elm/serial2/serial.h>
 #include <elm/sys/System.h>
 #include <elm/xom.h>
@@ -513,7 +514,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::invalidate
 		&& !reg.uses(feature->feature())) {
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "INVALIDATED: " << feature->feature().name()
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "INVALIDATED: " << io::PLAIN << feature->feature().name()
 					<< " by " << reg.name() << io::endl;
 			invalidate(feature->feature());
 			required.remove(&feature->feature());
@@ -527,7 +528,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 				cstring kind = "USED";
 				if(feature->kind() == FeatureUsage::require)
 					kind = "REQUIRED";
-				proc->log << kind << ": " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << kind << ": " << io::PLAIN << feature->feature().name() << " by " << reg.name() << io::endl;
 			}
 			try {
 				require(feature->feature(), props);
@@ -558,7 +559,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::invalidate
 		&& reg.uses(feature->feature())) {
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "INVALIDATED: " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "INVALIDATED: " << io::PLAIN  << feature->feature().name() << " by " << reg.name() << io::endl;
 			invalidate(feature->feature());
 			required.remove(&feature->feature());
 		}
@@ -570,7 +571,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::provide) {
 			provides++;
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "PROVIDED: " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "PROVIDED: " << io::PLAIN << feature->feature().name() << " by " << reg.name() << io::endl;
 		}
 	if(provides)
 		add(proc, del_proc);

@@ -37,6 +37,12 @@ protected:
 
 typedef std::function<void(State *)> state_collector_t;
 
+class Visitor {
+public:
+	virtual ~Visitor();
+	virtual void visit(ai::State *state) = 0;
+};
+
 class CFGAnalyzer: public AbstractInterpreter {
 public:
 	CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry = nullptr);
@@ -64,6 +70,7 @@ public:
 		for(auto s: states) if(s != nullptr) f(s);
 		for(auto s: in_use) if(s != nullptr) f(s);
 	}
+	void visit(Visitor& visitor);
 
 	void setTrace(io::StructuredOutput& t);
 

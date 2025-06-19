@@ -312,6 +312,27 @@ void CFGAnalyzer::setTrace(io::StructuredOutput& t) {
 
 
 /**
+ * Visit all used state in the analyzer.
+ *  @param visitor	Visitor to call visit on each state.
+ */
+void CFGAnalyzer::visit(Visitor& visitor) {
+	visitor.visit(s0);
+	visitor.visit(bot);
+	visitor.visit(top);
+	if(is != nullptr)
+		visitor.visit(is);
+	if(es != nullptr)
+		visitor.visit(es);
+	for(auto s: states)
+		if(s != nullptr)
+			visitor.visit(s);
+	for(auto s: in_use)
+		if(s != nullptr)
+			visitor.visit(s);
+}
+
+
+/**
  * Perform the analysis.
  */
 void CFGAnalyzer::process() {
@@ -579,5 +600,21 @@ State *CFGAnalyzer::before(Block *b) {
 	in_use.add(is);
 	return is;
 }
+
+
+/**
+ * @class Visitor
+ * tool class to vist all alive states in the analysis.
+ * @ingroup ai
+ */
+
+///
+Visitor::~Visitor() {}
+
+/**
+ * @fn void Visitor::visit(ai::State *state);
+ * Called for each state.
+ * @param state		State to process.
+ */
 
 } }	// otawa::ai
