@@ -824,7 +824,6 @@ INPUT                  = include/otawa/ \
                          src/owcet/owcet.cpp \
                          src/mkff/mkff.cpp \
                          src/odisasm/odisasm.cpp \
-                         src/odfa/odfa.cpp \
                          src/dcache/ \
                          src/config/config.cpp \
                          src/odec/odec.cpp \

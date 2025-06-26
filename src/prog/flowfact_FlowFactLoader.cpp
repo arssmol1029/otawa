@@ -172,14 +172,6 @@ extern int fft_line;
  * @endcode
  * When virtualizing the located function, default policy will be set to true.
  *
- * @li <b><tt>memory access INST_ADDRESS1 LOW_ADDRESS .. HIGH_ADDRESS [in STEP1 / STEP2 / ...] ;</tt></b> @n
- * Sets the memory accessed by the instruction at INST_ADDRESS
- * to the range from LOW_ADDRESS up to third HIGH_ADDRESS,
- * optionally in the given context.
- *
- * @li <b><tt>memory TYPE ADDRESS = VALUE ;</tt></b> @n
- * Sets the memory at ADDRESS to the VALUE of type TYPE.
- *
  * @code
  * <inlining-off LOCATION/>
  * @endcode
@@ -276,6 +268,7 @@ extern int fft_line;
  * 		<reg-value name="TEXT"> VALUE </reg-value>
  * 		<mem-value type="TEXT" LOCATION> VALUE </reg-value>
  * </state>
+ * @endcode
  * Provide the processor state at a given program point at LOCATION.
  * The processor state can be composed with register and memory values.
  * The register is specified with the name, e.g. name="r10".
@@ -445,6 +438,14 @@ extern int fft_line;
  * Fix the VALUE at ADDRESS at the beginning of the task. VALUE may be
  * an ADDRESS, an interval [low, high] or a triple (b, n, s) representing values
  * of the form b + i*s with 0 <= i <= n.
+ *
+ * @li <b><tt>memory access INST_ADDRESS1 LOW_ADDRESS .. HIGH_ADDRESS [in STEP1 / STEP2 / ...] ;</tt></b> @n
+ * Sets the memory accessed by the instruction at INST_ADDRESS
+ * to the range from LOW_ADDRESS up to third HIGH_ADDRESS,
+ * optionally in the given context.
+ *
+ * @li <b><tt>memory TYPE ADDRESS = VALUE ;</tt></b> @n
+ * Sets the memory at ADDRESS to the VALUE of type TYPE.
  *
  *
  * @par Syntactic items
