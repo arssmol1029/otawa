@@ -79,6 +79,7 @@ void CFGApplication::work(const string& entry, PropList &props) {
  * @param props		Current configuration.
  */
 void CFGApplication::prepareCFG(const string& entry, PropList& props) {
+	_entry = entry;
 
 	// clean CFG collection if need
 	if(workspace()->isProvided(COLLECTED_CFG_FEATURE))
