@@ -31,6 +31,7 @@ class SourceView;
 class KindView;
 class RegisterView;
 class SemView;
+class BytesView;
 
 class CFGProvider: public Processor {
 public:
@@ -50,6 +51,7 @@ private:
 	KindView *kview;
 	RegisterView *rview;
 	SemView *seview;
+	BytesView *bview;
 };
 
 }	// otawa

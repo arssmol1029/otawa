@@ -289,6 +289,7 @@ void DumpCFG::dump(PropList& props) {
 	else if(view) {
 		workspace()->require(LOOP_INFO_FEATURE, props);
 		workspace()->require(CFG_DUMP_FEATURE, props);
+		workspace()->require(view::DUMP_FEATURE);
 		if(obviews) {
 			auto path = otawa::Manager::prefixPath();
 			path = path / "bin" / "obviews.py";

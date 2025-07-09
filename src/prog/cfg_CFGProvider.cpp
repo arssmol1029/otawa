@@ -214,6 +214,40 @@ private:
 };
 
 
+///
+class BytesView: public view::View {
+public:
+	BytesView(WorkSpace& workspace):
+		view::View("bytes", "Bytes", "View the bytes making an instruction."),
+		ws(workspace)
+	{}
+
+	void start(BasicBlock *b) override { i = b->begin(); }
+	bool ended() const override { return i.ended(); }
+	void next() override { i++; }
+	Inst *item() const override { return *i; }
+
+	void print(io::Output& out) override {
+		auto proc = ws.process();
+		bool fst = true;
+		out << i->address() << ' ';
+		for(auto a = i->address(); a < i->topAddress(); a = a + 1) {
+			if(fst)
+				fst = false;
+			else
+				out << ' ';
+			elm::t::uint8 byte;
+			proc->get(a, byte);
+			out << io::hex(byte).width(2).right().pad('0');
+		}
+	}
+
+private:
+	WorkSpace& ws;
+	BasicBlock::InstIter i;
+};
+
+
 /**
  * @class CFGProvider
  * Base class of all code processor producing CFGs. It provides common services
@@ -244,7 +278,8 @@ CFGProvider::CFGProvider(p::declare& r):
 	sview(nullptr),
 	kview(nullptr),
 	rview(nullptr),
-	seview(nullptr)
+	seview(nullptr),
+	bview(nullptr)
 	{}
 
 ///
@@ -274,6 +309,9 @@ void CFGProvider::commit(WorkSpace *ws) {
 		seview = new SemView(*ws);
 		base->add(seview);
 	}
+	bview = new BytesView(*ws);
+	base->add(bview);
+
 }
 
 ///
@@ -304,6 +342,10 @@ void CFGProvider::destroy(WorkSpace *ws) {
 		INVOLVED_CFGS(ws).remove();
 		ENTRY_CFG(ws).remove();
 		coll = nullptr;
+	}
+	if(bview != nullptr) {
+		base->remove(bview);
+		delete bview;
 	}
 }
 

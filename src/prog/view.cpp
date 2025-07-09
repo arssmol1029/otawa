@@ -49,7 +49,7 @@ namespace otawa { namespace view {
  * of instructions in the pipeline. This class provides such a view of the program.
  * On a particular view, you can have one or several analysis providing dedicated
  * properties that recorded in the view.
- * 
+ *
  * @ingroup view
  */
 
@@ -110,7 +110,7 @@ View::View(cstring name, cstring label, cstring description )
  * @param out 	Formatted output to write to;
  */
 void View::print(display::Text& out) {
-	print(out.out());	
+	print(out.out());
 }
 
 ///
@@ -121,9 +121,9 @@ View::~View() { }
  * @class ViewBase
  * ViewBase is an interface allowing to store all availaible views and
  * to retrieve them;
- * 
+ *
  * Provied by @ref otawa::view::BASE_FEATURE.
- * 
+ *
  * @ingroup view
  */
 
@@ -163,28 +163,28 @@ class ViewBaseImpl: public Processor, public ViewBase {
 public:
 	static p::declare reg;
 	ViewBaseImpl(p::declare& r = reg): Processor(r) {}
-	
+
 	void *interfaceFor(const otawa::AbstractFeature& feature) override {
 		if(&feature == &BASE_FEATURE)
 			return static_cast<ViewBase *>(this);
 		else
 			return nullptr;
 	}
-	
+
 	void add(View *view) override {
 		_views.add(view);
 		_map.put(view->name(), view);
 	}
-	
+
 	void remove(View *view) override {
 		_views.remove(view);
 		_map.remove(view->name());
 	}
-	
+
 	View *find(cstring name) override {
 		return _map.get(name, nullptr);
 	}
-	
+
 	const List<View *>& views() override {
 		return _views;
 	}
@@ -192,7 +192,7 @@ public:
 private:
 	List<View *> _views;
 	ListMap<cstring, View *> _map;
-	
+
 };
 
 ///
@@ -204,9 +204,9 @@ p::declare ViewBaseImpl::reg
 
 /**
  * This feature ensures that the base for viewers is set up.
- * 
+ *
  * Default implementation: @ref ViewBaseImpl.
- * 
+ *
  * @ingroup view
  */
 p::interfaced_feature<ViewBase> BASE_FEATURE(
@@ -233,9 +233,9 @@ protected:
 		if(path.isEmpty())
 			path = TASK_INFO_FEATURE.get(ws)->workDirectory();
 	}
-	
+
 	void processWorkSpace(WorkSpace *ws) override {
-		
+
 		// cleanup old views
 		auto path = TASK_INFO_FEATURE.get(ws)->workDirectory();
 		Vector<string> to_remove;
@@ -252,23 +252,23 @@ protected:
 			dumpView(*view);
 		}
 	}
-	
+
 private:
-	
+
 	void dumpView(View& view) {
-		
+
 		// open the file
 		auto p = path / (view.name() + "-view.csv");
 		auto s = p.write();
 		io::Output out(*s);
-		
+
 		// dump definition
 		out << "#Name: " << view.name() << io::endl;
 		if(view.label())
 			out << "#Label: " << view.label() << io::endl;
 		if(view.description())
 			out << "#Description: " << string(view.description()).replace("\n", " ") << io::endl;
-		
+
 		// perform the dump
 		for(auto g: *COLLECTED_CFG_FEATURE.get(workspace())) {
 			for(auto v: *g)
@@ -285,11 +285,12 @@ private:
 					}
 				}
 		}
-		
+
 		// close the file
+		s->flush();
 		delete s;
 	}
-	
+
 	Path path;
 };
 
@@ -312,13 +313,13 @@ p::id<Path> DUMP_PATH("otawa::view::DUMP_PATH");
 /**
  * This features forces the dump of views to disk, by default to the task
  * workinf directory, or to the one passed to @ref DUMP_PATH.
- * 
+ *
  * @par implementations
  * * @ref Dumper (default)
- * 
+ *
  * @par Configuration
  * * @ref DUMP_PATH
- * 
+ *
  * @ingroup view
  */
 p::feature DUMP_FEATURE("otawa::view::DUMP_FEATURE", p::make<Dumper>());
