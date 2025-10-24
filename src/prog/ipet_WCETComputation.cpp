@@ -38,7 +38,7 @@ p::declare WCETComputation::reg = p::init("otawa::ipet::WCETComputation", Versio
 	.require(OBJECT_FUNCTION_FEATURE)
 	.require(FLOW_FACTS_CONSTRAINTS_FEATURE)
 	.require(FLOW_FACTS_CONFLICT_CONSTRAINTS_FEATURE)//MDM
-	
+
 	.provide(WCET_FEATURE)
 	.maker<WCETComputation>();
 
@@ -81,7 +81,7 @@ public:
 			}
 		}
 	}
-		
+
 protected:
 	ilp::System *system;
 };
@@ -190,7 +190,7 @@ protected:
 				auto x = sys->valueOf(pt.snd);
 				t += pt.fst * x;
 			}
-		
+
 		// return time
 		return t;
 	}
@@ -213,7 +213,7 @@ public:
 	cstring description() const override {
 		return "Represents the number of execution of the code along the worst-case execution path.";
 	}
-	
+
 	int getStat(BasicBlock *bb) override {
 		ilp::Var *var = VAR(bb);
 		ASSERTP(var != nullptr, "no variable for " << bb);

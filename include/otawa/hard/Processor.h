@@ -396,7 +396,6 @@ public:
 
 	Processor();
 	Processor(const Make& m, cstring name = "");
-	//Processor(const Processor& proc, cstring name = "");
 	virtual ~Processor();
 
 	inline elm::String getArch() const { return arch; };
@@ -427,6 +426,7 @@ protected:
 	inline Process *process(void) const { return _process; }
     // FIXME temporal fix for derived class to get correct component index
 	void init();
+	virtual void complete(Process& process);
 
 private:
 	string arch;

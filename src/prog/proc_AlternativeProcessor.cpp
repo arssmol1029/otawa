@@ -133,7 +133,7 @@ AlternativeProcessor::AlternativeProcessor(AlternativeSet& alts, AbstractRegistr
 		const Alternative& alt = *set[i];
 		for(Vector<FeatureUsage>::Iter a(alt.features()); a(); a++) {
 			IN_ASSERT(const AbstractFeature& f = (*a).feature());
-			ASSERTP(!r.requires(f) || !r.requires(f), "feature " << f.name() << " required in registration and in alternative");
+			ASSERTP(!r.isRequiring(f) || !r.isRequiring(f), "feature " << f.name() << " required in registration and in alternative");
 		}
 	}
 }

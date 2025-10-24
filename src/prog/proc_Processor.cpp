@@ -642,6 +642,18 @@ void Processor::warn(const String& message) {
 
 
 /**
+ * Display an information.
+ * @param message	Message to display.
+ */
+void Processor::info(const String& message) {
+	log << io::BLUE << io::BOLD << "INFO: " << io::PLAIN;
+	if(!logFor(LOG_FUN))
+		log << io::WHITE << name() << ' ' << version() << ": " << io::PLAIN;
+	log << message << io::endl;
+}
+
+
+/**
  * Display an error.
  * @param message	Message of the error.
  */

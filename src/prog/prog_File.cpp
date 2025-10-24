@@ -139,6 +139,7 @@ Symbol *File::findSymbol(String name) {
  * Find an instruction by its address.
  * @param address	Instruction address.
  * @return			Found instruction or null.
+ * @throw DecodingException		When decoding fails.
  */
 Inst *File::findInstAt(address_t address) {
 	for(SegIter seg(this); seg(); seg++) {

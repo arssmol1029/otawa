@@ -61,8 +61,12 @@ public:
 	ProgItem *findItemAt(const Address& addr);
 	Inst *findInstAt(const Address& addr);
 	inline bool contains(const Address& addr) const { return address() <= addr && addr < topAddress(); }
+	void print(io::Output& out) const;
 
-	// ItemIter class	
+	friend inline io::Output& operator<<(io::Output& out, Segment *seg)
+		{ seg->print(out); return out; }
+
+	// ItemIter class
 	class ItemIter: public PreIterator<ItemIter, ProgItem *> {
 	public:
 		inline ItemIter(void): cur(nullptr) { }

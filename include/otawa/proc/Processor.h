@@ -131,6 +131,7 @@ protected:
 	string instInfo(Inst *inst) const;
 
 	// utilities
+	void info(const String& message);
 	void warn(const String& message);
 	void error(const string& message);
 	void fatal(const string& message);

@@ -163,7 +163,7 @@ bool AbstractRegistration::provides(const AbstractFeature& feature) {
  * @param feature	Tested feature.
  * @return			True if the feature is required, false else.
  */
-bool AbstractRegistration::requires(const AbstractFeature& feature) {
+bool AbstractRegistration::isRequiring(const AbstractFeature& feature) {
 	for(FeatureIter fuse(*this); fuse(); fuse++)
 		if(&(fuse->feature()) == &feature
 		&& fuse->kind() == FeatureUsage::require)

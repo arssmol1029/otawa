@@ -584,10 +584,22 @@ Processor::~Processor(void) {
 /**
  * Perform some initialization in the processor encompassing the assignment
  * of unique index to each pipeline unit.
+ * @deprecated
  */
 void Processor::init() {
+}
 
-	// set index of pipeline units
+/**
+ * Complete the configuration of the processor.
+ * Can be overriden to customize completion.
+ */
+void Processor::complete(Process& process) {
+
+	// record context
+	_process = &process;
+	_pf = process.platform();
+
+	// complete intialization
 	_unit_count = 0;
 	for(auto s: getStages()) {
 		s->_index = _unit_count++;
@@ -595,8 +607,6 @@ void Processor::init() {
 			for(auto f: s->getFUs())
 				f->_index = _unit_count++;
 	}
-
-	// set index of queues
 	for(int i = 0; i < queues.count(); i++)
 		queues[i]->_index = i;
 }
@@ -723,6 +733,7 @@ void Processor::execute(Inst *inst, Vector<Step>& steps) const {
 }
 
 
+///
 Processor *Processor::clone(cstring name) const {
 	ASSERTP(false, "hard::Processors must provide their own clone function!");
 }
@@ -786,10 +797,10 @@ protected:
 	void processWorkSpace(WorkSpace *ws) override {
 
 		// processor provided in configuration
-		if(proc) {
+		if(proc != nullptr) {
 			if(logFor(LOG_DEPS)) {
 				log << "\tcustom processor configuration\n";
-				dump(proc);
+				dumpProc(proc);
 			}
 		}
 
@@ -799,10 +810,8 @@ protected:
 			to_free = true;
 			if(logFor(LOG_DEPS)) {
 				log << "\tprocessor configuration from XML element\n";
-				dump(proc);
+				dumpProc(proc);
 			}
-			proc->_process = ws->process();
-			proc->_pf = ws->process()->platform();
 		}
 
 		// processor from XML file
@@ -812,9 +821,7 @@ protected:
 			proc = hard::Processor::load(path);
 			to_free = true;
 			if(logFor(LOG_DEPS))
-				dump(proc);
-			proc->_process = ws->process();
-			proc->_pf = ws->process()->platform();
+				dumpProc(proc);
 		}
 
 		// processor from OTAWA names
@@ -827,7 +834,7 @@ protected:
 			proc = orig->instantiate(ws->process());
 			to_free = true;
 			if(logFor(LOG_DEPS))
-				dump(proc);
+				dumpProc(proc);
 		}
 
 		// no processor
@@ -837,7 +844,10 @@ protected:
 			proc = nullptr;
 			to_free = false;
 		}
-		//throw ProcessorException(*this, "no processor description available !\n");
+
+		// error
+		if(proc != nullptr)
+			proc->complete(*ws->process());
 	}
 
 private:
@@ -860,7 +870,7 @@ private:
 			log << ")";
 	}
 
-	void dump(hard::Processor *proc) {
+	void dumpProc(hard::Processor *proc) {
 		log << "\t" << proc->getStages().count() << "-stages pipeline\n";
 		for(int i = 0; i < proc->getStages().count(); i++) {
 			log << "\tstage " << proc->getStages()[i]->getName();
@@ -882,6 +892,7 @@ private:
 	bool to_free;
 };
 
+///
 p::declare ProcessorProcessor::reg = p::init("otawa::ProcessorProcessor", Version(1, 0, 0))
 	.provide(PROCESSOR_FEATURE)
 	.maker<ProcessorProcessor>();

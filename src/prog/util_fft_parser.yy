@@ -46,10 +46,12 @@ otawa::Address checked_add(otawa::Address a, elm::t::int32 off) {
 }
 %}
 
-%name-prefix "util_fft_"
+//%name-prefix "util_fft_"
+%define api.prefix {util_fft_}
 %locations
 %defines
-%error-verbose
+//%error-verbose
+%define parse.error verbose
 %parse-param {otawa::FlowFactLoader *loader}
 
 %union {

@@ -20,6 +20,7 @@
  */
 
 #include <elm/debug.h>
+#include <elm/io/ansi.h>
 #include <elm/sys/System.h>
 #include <elm/xom/Attribute.h>
 #include <elm/xom/Builder.h>
@@ -578,7 +579,7 @@ void Script::work(WorkSpace *ws) {
 					Option<xom::String> name = step->getAttributeValue("processor");
 					if(name) {
 						if(logFor(LOG_DEPS))
-							log << "INFO: preparing to run " << *name << io::endl;
+							info(_ << " script is preparing to run " << *name);
 						PropList list = props;
 						makeConfig(step, list);
 						Processor *proc = ProcessorPlugin::getProcessor(*name);
@@ -589,14 +590,14 @@ void Script::work(WorkSpace *ws) {
 						ws->run(proc, list, true);
 						if(timed) {
 							sw.stop();
-							cerr << "INFO: time(" << *name << ") = "<< (sw.delay().micros() / 1000) << "ms\n";
+							info(_ << " time(" << *name << ") = "<< (sw.delay().micros() / 1000) << "ms");
 						}
 						break;
 					}
 					Option<xom::String> require = step->getAttributeValue("require");
 					if(require) {
 						if(logFor(LOG_DEPS))
-							log << "INFO: requiring " << *require << io::endl;
+							info(_ << " requiring " << *require);
 						PropList list = props;
 						makeConfig(step, list);
 						DynFeature feature(*require);

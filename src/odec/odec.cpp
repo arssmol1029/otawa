@@ -82,29 +82,8 @@ protected:
 	void work(PropList &props) override {
 		WorkSpace *ws = workspace();
 
-		ws->require(LABEL_FEATURE);
-		// put the symbols
-		/*for(Process::FileIter file(workspace()->process()); file(); file++)
-			for(File::SymIter sym(*file); sym(); sym++) {
-				if(sym->kind() == Symbol::FUNCTION || sym->kind() == Symbol::LABEL) {
-					Inst *inst = workspace()->findInstAt(sym->address());
-					if(isVerbose())
-						cerr << "INFO: found code symbol " << sym->name() << " (" << sym->address() << ")\n";
-					if(inst) {
-						SYMBOL(inst).add(*sym);
-						switch(sym->kind()) {
-						case Symbol::FUNCTION:
-							FUNCTION_LABEL(inst).add(sym->name());
-							break;
-						case Symbol::LABEL:
-							LABEL(inst).add(sym->name());
-							break;
-						default:
-							break;
-						}
-					}
-				}
-			}*/
+		// get the labels
+		ws->require(LABEL_FEATURE, props);
 
 		// Look the _start
 		Inst *start = ws->start();

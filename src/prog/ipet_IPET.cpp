@@ -238,15 +238,15 @@ protected:
 			// TODO		For now, supports only write-through data cache (write-back to be added later)
 			if(conf.dataCache()->writePolicy() != hard::Cache::WRITE_THROUGH)
 				throw ProcessorException(*this, _ << "write policy of data cache L1 unsupported");
-			requireDyn("otawa::dcache::MUST_ACS_FEATURE");
-			requireDyn("otawa::dcache::PERS_ACS_FEATURE");
-			requireDyn("otawa::dcache::MAY_ACS_FEATURE");
-			requireDyn("otawa::dcache::CONSTRAINTS_FEATURE");
+			requireDynamic("otawa::dcache::MUST_ACS_FEATURE");
+			requireDynamic("otawa::dcache::PERS_ACS_FEATURE");
+			requireDynamic("otawa::dcache::MAY_ACS_FEATURE");
+			requireDynamic("otawa::dcache::CONSTRAINTS_FEATURE");
 		}
 	}
 
 private:
-	void requireDyn(cstring name) {
+	void requireDynamic(cstring name) {
 		DynFeature f(name);
 		workspace()->require(f);
 	}
