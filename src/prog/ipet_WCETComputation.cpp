@@ -25,6 +25,7 @@
 #include <otawa/ipet/features.h>
 #include <otawa/cfg/features.h>
 #include <otawa/stats/BBStatCollector.h>
+#include <otawa/stats/StatInfo.h>
 
 #include <otawa/ipet/WCETComputation.h>
 
@@ -53,12 +54,14 @@ p::id<bool> WCETComputation::DO_DISPLAY("otawa::ipet::WCETComputation::DO_DISPLA
 // AbstractTotalTimeStat class
 class AbstractTotalTimeStat: public BBStatCollector {
 public:
+	const static cstring id_;
+
 	AbstractTotalTimeStat(WorkSpace *ws): BBStatCollector(ws) {
 		system = SYSTEM(ws);
 		ASSERT(system);
 	}
 
-	cstring id() const override { return "ipet/total_time"; }
+	cstring id() const override { return id_; }
 	cstring name() const override { return "Total Execution Time"; }
 	cstring unit() const override { return "cycle"; }
 	int total() override { return WCET(ws()); }
@@ -85,6 +88,9 @@ public:
 protected:
 	ilp::System *system;
 };
+
+const cstring AbstractTotalTimeStat::id_ = "ipet/total_time";
+
 
 // total time statistics
 class TotalTimeStat: public AbstractTotalTimeStat {
@@ -289,7 +295,14 @@ void WCETComputation::processWorkSpace(WorkSpace *ws) {
 /**
  */
 void WCETComputation::collectStats(WorkSpace *ws) {
+
+	// total count stats
 	record(new TotalCountStat(ws));
+
+	// total time stats
+	for(auto stat: StatInfo::get(ws))
+		if(stat->id() == AbstractTotalTimeStat::id_)
+			return;
 	if(ws->provides(ipet::PIPELINE_TIME_FEATURE))
 		record(new TotalPipelineTimeStat(ws));
 	else if(ws->provides("otawa::etime::EDGE_TIME_FEATURE"))
