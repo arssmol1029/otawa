@@ -395,6 +395,7 @@
  * @li @ref otawa::PCG_FEATURE
  * @li @ref otawa::POSTDOMINANCE_FEATURE
  * @li @ref otawa::PST_FEATURE
+ * @li @ref otawa::RECURSIVITY_ANALYSIS
  * @li @ref otawa::REDUCED_LOOPS_FEATURE
  * @li @ref otawa::UNROLLED_LOOPS_FEATURE
  * @li @ref otawa::VIRTUALIZED_CFG_FEATURE

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.6)
+cmake_minimum_required(VERSION 2.8.12)
 project("otawa")
 set(PACKAGE "otawa")
 
@@ -14,7 +14,7 @@ else()
 endif()
 
 # get version
-file(READ "VERSION" VERSION)
+#file(READ "VERSION.txt" VERSION)
 if(NOT APPLE)
 	set(ORIGIN $ORIGIN)
 else()
@@ -30,7 +30,7 @@ set(INSTALL_INC ON)
 set(INSTALL_DOC OFF)
 if(INSTALL_TYPE)
 	if(INSTALL_TYPE MATCHES "all")
-		set(INSTALL_DOC ON)	
+		set(INSTALL_DOC ON)
 	else()
 		if(NOT INSTALL_TYPE MATCHES ".*bin.*")
 			set(INSTALL_BIN OFF)
@@ -94,7 +94,7 @@ endif()
 
 
 # looking for version
-file(STRINGS "VERSION" OTAWA_VERSION)
+file(STRINGS "VERSION.txt" OTAWA_VERSION)
 message(STATUS "OTAWA version: ${OTAWA_VERSION}")
 
 
@@ -192,10 +192,6 @@ else()
 	message(STATUS "GraphViz dot not found")
 endif()
 
-# look for python
-find_package(PythonInterp)
-find_package(PythonLibs)
-
 
 # look for system view
 if(UNIX)
@@ -217,7 +213,6 @@ endif()
 
 # add subdirectories
 add_subdirectory(src)
-add_subdirectory(doc)
 add_subdirectory(include)
 add_subdirectory(bin)
 
@@ -234,8 +229,8 @@ endif()
 
 # build configuration file
 configure_file (
-  "${PROJECT_SOURCE_DIR}/config.in"
-  "${PROJECT_SOURCE_DIR}/config.h"
+	"${PROJECT_SOURCE_DIR}/config.in"
+	"${PROJECT_SOURCE_DIR}/config.h"
 )
 
 

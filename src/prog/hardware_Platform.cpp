@@ -4,7 +4,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2005-10, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -16,7 +16,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
@@ -37,7 +37,7 @@ namespace otawa { namespace hard {
 
 /**
  * @defgroup hard Platform Description
- * 
+ *
  * This module provides information about the host platform where the loaded program
  * will run on. It includes descriptions for:
  * @li processor registers,
@@ -275,11 +275,11 @@ bool Platform::accept(const Identification& _id) {
  * Split the platform name into its components.
  */
 void Platform::Identification::split(void) {
-	
+
 	// Find the architecture
 	int start = 0, pos = _name.indexOf('-');
 	_arch = _name.substring(0, pos >= 0 ? pos : _name.length());
-	
+
 	// Find the ABI
 	if(pos >= 0) {
 		start = pos + 1;
@@ -288,7 +288,7 @@ void Platform::Identification::split(void) {
 	}
 	else
 		_abi = "*";
-	
+
 	// Find the machine
 	if(pos >= 0) {
 		start = pos + 1;
@@ -367,28 +367,28 @@ const Platform::Identification& id) {
  * @return	True if both identification matches, false else.
  */
 bool Platform::Identification::matches(const Identification& id) {
-	
+
 	// Check architecture
 	if(_arch != "*") {
 		if(!id._arch.startsWith(_arch)
 		|| (id._arch.length() != _arch.length() && id._arch[_arch.length()] != '/'))
 			return false;
 	}
-	
+
 	// Check ABI
 	if(_abi != "*") {
 		if(!id._abi.startsWith(_abi)
 		|| (id._abi.length() != _abi.length() && id._abi[_abi.length()] != '/'))
 			return false;
 	}
-	
+
 	// Check machine
 	if(_mach != "*") {
 		if(!id._mach.startsWith(_arch)
 		|| (id._mach.length() != _mach.length() && id._mach[_mach.length()] != '/'))
 			return false;
 	}
-	
+
 	// All is fine
 	return true;
 }
@@ -493,9 +493,9 @@ public:
 		else
 			return nullptr;
 	}
-	
+
 protected:
-	
+
 	void processWorkSpace(otawa::WorkSpace * ws) override {
 		platform = ws->process()->platform();
 		processor = PROCESSOR_FEATURE.get(ws);
@@ -512,7 +512,7 @@ p::declare MachineGetter::reg = p::init("otawa::hard::MachineGetter", Version(1,
 	.require(CACHE_CONFIGURATION_FEATURE)
 	.require(MEMORY_FEATURE);
 
-	
+
 /**
  * This feature ensures that information about the current machine has been
  * collected. It is a super feature for:

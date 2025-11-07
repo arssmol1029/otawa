@@ -639,12 +639,12 @@ protected:
 
 		// verbose display
 		if(isVerbose() && mem != nullptr)
-			for(auto b: mem->banks())
-			//for(int i = 0; i < mem->banks().count(); i++)
+			for(auto b: mem->banks()) {
 				log << "\t\t" << b->name() << "\t"
 					<< b->address() << "-"
 					<< (b->topAddress() - 1)
 					<< io::endl;
+			}
 	}
 
 private:

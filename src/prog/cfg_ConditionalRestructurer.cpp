@@ -26,6 +26,13 @@
 
 namespace otawa {
 
+/// Flags which branch edges needs to be generated.
+static const t::uint8
+	NONE		= 0b00,		// no branch edge generated
+	TAKEN		= 0b01,		// taken branch edge generated
+	NOT_TAKEN	= 0b10,		// not-taken branch edge generated
+	BOTH		= 0b11;		// taken and not-taken branch edges generated
+
 /*
  * ConditionalRestructure provides a minimal implementation to support efficiently
  * and easily the conditional instruction. Yet, it remains space for improvement:
@@ -40,6 +47,112 @@ namespace otawa {
  *   and the possibly to refine a condition getting the refinement and the complement
  *   of the refinement relatively to the current condition.
  */
+
+
+/**
+ * @class ConditionalRestructurer::CondBB
+ * Class containing a version of BB according to some condition.
+ */
+
+///
+ConditionalRestructurer::CondBB::CondBB(): branch(BOTH) {}
+
+/**
+ * Duplicate the block (because of condition change)
+ */
+ConditionalRestructurer::CondBB *ConditionalRestructurer::CondBB::duplicate() const {
+	auto r = new CondBB;
+	r->conds = conds;
+	r->insts = insts;
+	r->branch = branch;
+	return r;
+}
+
+/**
+ * Add an instruction to the block.
+ */
+void ConditionalRestructurer::CondBB::add(Inst *i, t::uint b, bool is_control) {
+	insts.add(i);
+	if(is_control)
+		branch = b;
+}
+
+
+/**
+ * @class ConditionalRestructurer::Status
+ * Represents a condition status that is a condition and its context.
+ */
+
+/**
+	* Buid a new condition status.
+	* @param i		Instruction computing the condition.
+	*/
+ConditionalRestructurer::CondSeq::CondSeq(Inst *i): _inst(i), icnt(1), _ena(true) {
+	auto c = i->condition();
+	_reg = c.reg();
+	_unsigned = c.isUnsigned();
+	_part = c.cond();
+}
+
+/**
+ * Filter the current condition with the guard condition from the passed
+ * instruction.
+ * @param i		Instruction to match with.
+ * @return		DISABLED	SR matches but the condition is disabled
+ * 				NO_MATCH	different SR
+ * 				MATCH		Filter applied on the current condition from the instruction guard condition.
+ */
+ConditionalRestructurer::CondSeq::match_t ConditionalRestructurer::CondSeq::match(Inst *i) {
+	auto ic = i->condition();
+	if(ic.reg() != _reg)	// not same SR
+		return NO_MATCH;
+	if(!_ena)				// this SR has been overwritten
+		return DISABLED;
+	icnt++;
+	if(_part != 0) {		// tracking disabled
+		if(ic.isUnsigned() != _unsigned || ic.isAny()) {	// different sign: disabled
+			_part = 0;
+			icnt = 0;
+		}
+		else if(ic.cond() != _part						// not same
+		&& (ic.cond() != (~_part & Condition::ANY)))	// not complement
+			_part = Condition::ANY;						// => complex sequence
+	}
+	return MATCH;
+}
+
+/**
+ * Record a write to registers and possibly to the SR. Disabled the status
+ * if this is the case.
+ * @param rs	Written registers.
+ */
+void ConditionalRestructurer::CondSeq::write(const RegSet& rs) {
+	if(_ena && rs.contains(_reg->platformNumber()))
+		_ena = false;
+}
+
+/**
+ * @fn bool ConditionalRestructurer::Status::worths() const;
+ * Test if it worth using this status to duplicate a BB (applying to more
+ * than 1 instruction).
+ */
+
+/**
+ * Build the cases where this conditions applies.
+ * @param cs	To store cases as output.
+ */
+void ConditionalRestructurer::CondSeq::getCases(Condition cs[3]) const {
+	if(_part == Condition::ANY) {
+		cs[0] = Condition(_unsigned, Condition::EQ, _reg);
+		cs[1] = Condition(_unsigned, Condition::LT, _reg);
+		cs[2] = Condition(_unsigned, Condition::GT, _reg);
+	}
+	else {
+		cs[0] = Condition(_unsigned, _part, _reg);
+		cs[1] = Condition(_unsigned, (~_part) & Condition::ANY, _reg);
+		cs[2] = Condition();
+	}
+}
 
 
 /**
@@ -121,13 +234,6 @@ public:
 };
 
 
-/// Flags which branch edges needs to be generated.
-static const t::uint8
-	NONE		= 0b00,		// no branch edge generated
-	TAKEN		= 0b01,		// taken branch edge generated
-	NOT_TAKEN	= 0b10,		// not-taken branch edge generated
-	BOTH		= 0b11;		// taken and not-taken branch edges generated
-
 /**
  * Attached to a block to represent the different versions.
  * The pair is made of a new basic block and a branch mode
@@ -172,7 +278,7 @@ ConditionalRestructurer::ConditionalRestructurer(p::declare& r)
 
 /**
  */
-void ConditionalRestructurer::transform (CFG *g, CFGMaker &m) {
+void ConditionalRestructurer::transform(CFG *g, CFGMaker &m) {
 
 	// split the basic blocks
 	for(CFG::BlockIter b(g->blocks()); b(); b++)
@@ -184,78 +290,157 @@ void ConditionalRestructurer::transform (CFG *g, CFGMaker &m) {
 
 	// re-build the CFG
 	for(CFG::BlockIter b(g->blocks()); b(); b++)
-		make(*b);
+		link(*b);
 }
 
 
-class Status {
-public:
+/**
+ * Build the sequence of instruction condition on the same status register.
+ * @param bb		BB to look sequence in.
+ * @param status	To store the found sequences.
+ */
+void ConditionalRestructurer::buildStatus(BasicBlock *bb, Vector<CondSeq>& status) {
+	RegSet wr;
+	for(auto inst: *bb) {
+		auto c = inst->condition();
+		if(!c.isEmpty()) {
 
-	typedef enum {
-		DISABLED,
-		NO_MATCH,
-		MATCH
-	} match_t;
+			// find corresponding status
+			int p = status.length() - 1;
+			bool matched = false;
+			while(p >= 0)
+				switch(status[p].match(inst)) {
+				case CondSeq::MATCH:
+					matched = true;
+				case CondSeq::DISABLED:
+					p = -1;
+					break;
+				case CondSeq::NO_MATCH:
+					p = p - 1;
+					break;
+				}
 
-	Status() {}
+			// or create a new one
+			if(!matched)
+				status.add(CondSeq(inst));
 
-	Status(Inst *i): _inst(i), icnt(1), _ena(true) {
-		auto c = i->condition();
-		_reg = c.reg();
-		_unsigned = c.isUnsigned();
-		_part = c.cond();
+		}
+
+		// update status according to writes
+		wr.clear();
+		inst->writeRegSet(wr);
+		for(auto& s: status)
+			s.write(wr);
 	}
+}
 
-	match_t match(Inst *i) {
-		auto ic = i->condition();
-		if(ic.reg() != _reg)
-			return NO_MATCH;
-		if(!_ena)
-			return DISABLED;
-		icnt++;
-		if(_part != 0) {
-			if(ic.isUnsigned() != _unsigned) {
-				_part = 0;
-				icnt = 0;
+
+/**
+ * Build conditinal BBs.
+ * @param cbbs	To store built conditional BBs.
+ */
+void ConditionalRestructurer::buildCondBB(BasicBlock *bb, const Vector<CondSeq>& seqs, Vector<CondBB *>& cbbs) {
+	cbbs.add(new CondBB);		// add initial case
+	int cc = 0;					// current condition index to status
+
+	for(auto inst: *bb) {
+		auto icond = inst->condition();
+
+		// new condition sequence
+		if(cc < seqs.length() && seqs[cc].inst() == inst) {
+
+			// not worth it: no reason to exploit it
+			if(!seqs[cc].worths()) {
+				for(auto c: cbbs) {
+					c->conds.add(Condition().cond());
+					c->add(inst, BOTH, inst->isControl());
+				}
 			}
-			else if(ic.cond() != _part
-			&& (ic.cond() != (~_part & Condition::ANY)))
-				_part = Condition::ANY;
+
+			// worth it: duplicate the conditional BB according to condition
+			else {
+				Condition conds[3];
+				seqs[cc].getCases(conds);
+				auto clen = cbbs.length();
+
+				// for each sub-condition
+				for(int i = 0; i < 3; i++) {
+					if(conds[i].isEmpty())
+						continue;
+
+					// build the guarded instruction
+					auto mcond = icond & conds[i];
+					Inst *added_inst;
+					t::uint8 branch = BOTH;
+					if(!mcond.isEmpty()) {
+						added_inst = guard(inst, mcond);			// add guarded instruction
+						if(inst->isControl())
+							branch = TAKEN;
+					}
+					else {
+						added_inst = nop(inst, ~mcond & conds[i]);	// add guarded nop
+						if(inst->isControl())
+							branch = NOT_TAKEN;
+					}
+
+					// duplicate the BBs
+					int offset = 0;
+					if(i >= 1) {
+						offset = cbbs.length();
+						for(int j = 0; j < clen; j++) {
+							cbbs.add(cbbs[j]->duplicate());
+							cbbs.top()->conds.pop();
+							cbbs.top()->insts.pop();
+						}
+					}
+
+					// add condition and guard
+					for(int j = 0; j < clen; j++) {
+						cbbs[j + offset]->conds.add(conds[i].cond());
+						cbbs[j + offset]->add(added_inst, branch, false);
+					}
+				}
+			}
+			cc++;
 		}
-		return MATCH;
-	}
 
-	void write(const RegSet& rs) {
-		if(!_ena && rs.contains(_reg->platformNumber()))
-			_ena = false;
-	}
+		// not a conditional instruction: add it to all sequences
+		else if(icond.isEmpty())
+			for(auto c: cbbs)
+				c->insts.add(inst);
 
-	inline bool worths() const { return _part != 0 && icnt > 1; }
-	inline Inst *inst() const { return _inst; }
-	inline hard::Register *reg() const { return _reg; }
-	inline int count() const { return icnt; }
-	inline int part() const { return _part; }
-
-	void getCases(Condition cs[3]) const {
-		if(_part == Condition::ANY) {
-			cs[0] = Condition(_unsigned, Condition::EQ, _reg);
-			cs[1] = Condition(_unsigned, Condition::LT, _reg);
-			cs[2] = Condition(_unsigned, Condition::GT, _reg);
-		}
+		// conditional instruction: sometimes add inst, sometimes NOP
 		else {
-			cs[0] = Condition(_unsigned, _part, _reg);
-			cs[1] = Condition(_unsigned, (~_part) & Condition::ANY, _reg);
-			cs[2] = Condition();
+			auto c = inst->condition();
+
+			// find condition
+			int i = cc - 1;
+			while(seqs[i].reg() != icond.reg())
+				i--;
+			ASSERT(i >= 0);
+
+			// not worth it: just add as is to all
+			if(!seqs[i].worths()) {
+				for(auto ca: cbbs)
+					ca->add(inst, BOTH, inst->isControl());
+			}
+
+			// worth it: add the instruction and its corresponding NOP
+			else {
+				auto ninst = cond(inst);
+				auto nop = new NOP(workspace(), inst);
+				for(auto ca: cbbs)
+					if(c.cond() & ca->conds[i])
+						ca->add(ninst, TAKEN, inst->isControl());
+					else
+						ca->add(nop, NOT_TAKEN, inst->isControl());
+			}
 		}
 	}
 
-private:
-	Inst *_inst;
-	hard::Register *_reg;
-	int icnt;
-	t::uint8 _part;
-	bool _ena, _unsigned;
-};
+
+}
+
 
 
 /**
@@ -278,156 +463,26 @@ void ConditionalRestructurer::split(Block *b) {
 	if(!b->isBasic())
         return;
 	auto bb = b->toBasic();
+	if(logFor(LOG_BB))
+		log << "\t\tsplitting " << b << io::endl;
 
-	// build the statuses
-	Vector<Status> status;
-	RegSet wr;
-	for(auto i: *bb) {
-		auto c = i->condition();
-		if(!c.isEmpty()) {
+	// build the conditional sequences
+	Vector<CondSeq> seqs;
+	buildStatus(bb, seqs);
 
-			// find corresponding status
-			int p = status.length() - 1;
-			bool matched = false;
-			while(p >= 0)
-				switch(status[p].match(i)) {
-				case Status::MATCH:
-					matched = true;
-				case Status::DISABLED:
-					p = -1;
-					break;
-				case Status::NO_MATCH:
-					break;
-				}
+	// buld conditional BBs
+	Vector<CondBB *> cbbs;		// found cases
+	buildCondBB(bb, seqs, cbbs);
 
-			// or create a new one
-			if(!matched)
-				status.add(Status(i));
-
-			// update status according to writes
-			wr.clear();
-			i->writeRegSet(wr);
-			for(auto& s: status)
-				s.write(wr);
-		}
-	}
-
-	// prepare the BB
-	typedef struct case_t {
-
-		case_t(): branch(BOTH) {}
-
-		case_t *duplicate() const {
-			auto r = new case_t;
-			r->conds = conds;
-			r->insts = insts;
-			r->branch = branch;
-			return r;
-		}
-
-		void add(Inst *i, t::uint b, bool is_control) {
-			insts.add(i);
-			if(is_control)
-				branch = b;
-		}
-
-		Vector<Condition::cond_t> conds;
-		Vector<Inst *> insts;
-		t::uint8 branch;
-	} case_t;
-
-	Vector<case_t *> cases;
-	cases.add(new case_t);
-	int cc = 0;
-
-	for(auto inst: *bb) {
-		auto icond = inst->condition();
-
-		// new condition
-		if(cc < status.length() && status[cc].inst() == inst) {
-			if(!status[cc].worths())
-				for(auto c: cases) {
-					c->conds.add(Condition().cond());
-					c->add(inst, BOTH, inst->isControl());
-				}
-
-			else {
-				Condition conds[3];
-				status[cc].getCases(conds);
-				auto clen = cases.length();
-				for(int i = 0; i < 3; i++) {
-					if(conds[i].isEmpty())
-						continue;
-
-					// select the instruction
-					auto mcond = icond & conds[i];
-					Inst *added_inst;
-					t::uint8 branch;
-					if(!mcond.isEmpty()) {
-						added_inst = guard(inst, mcond);
-						branch = TAKEN;
-					}
-					else {
-						added_inst = nop(inst, ~mcond & conds[i]);
-						branch = NOT_TAKEN;
-					}
-
-					// need to build
-					int offset = 0;
-					if(i >= 1) {
-						offset = cases.length();
-						for(int j = 0; j < clen; j++) {
-							cases.add(cases[j]->duplicate());
-							cases.top()->conds.pop();
-							cases.top()->insts.pop();
-						}
-					}
-
-					// add condition and guard
-					for(int j = 0; j < clen; j++) {
-						cases[j + offset]->conds.add(conds[i].cond());
-						cases[j + offset]->add(added_inst, branch, false);
-					}
-				}
-			}
-			cc++;
-		}
-
-		// no condition: add to all
-		else if(icond.isEmpty())
-			for(auto c: cases)
-				c->insts.add(inst);
-
-		// condition: sometimes add inst, sometimes NOP
-		else {
-			auto nop = new NOP(workspace(), inst);
-			auto ninst = cond(inst);
-			auto c = inst->condition();
-
-			// find condition
-			int i = cc - 1;
-			while(status[i].reg() != icond.reg())
-				i--;
-			ASSERT(i >= 0);
-
-			// decorate cases
-			for(auto ca: cases)
-				if(c.cond() & ca->conds[i])
-					ca->add(ninst, TAKEN, inst->isControl());
-				else
-					ca->add(nop, NOT_TAKEN, inst->isControl());
-		}
-	}
-
-	// header block with several cases
+	// header block with several cases: build a phony edge to avoid duplicate heads
 	Block *h = nullptr;
-	if(LOOP_HEADER(b) && cases.length() > 1) {
+	if(LOOP_HEADER(b) && cbbs.length() > 1) {
 		h = build();
 		HD(b) = h;
 	}
 
-	// create the duplicates
-	for(auto c: cases) {
+	// add actual BBs and edges
+	for(auto c: cbbs) {
 		Block *nbb = build(c->insts.detach());
 		BB(bb).add(pair(nbb, int(c->branch)));
 		if(h != nullptr)
@@ -494,9 +549,9 @@ bool ConditionalRestructurer::useful(BasicBlock::InstIter i, const Condition& co
  * Build the corresponding blocks.
  * @param b		Block to rebuild.
  */
-void ConditionalRestructurer::make(Block *b) {
-	for(Block::EdgeIter e = b->outs(); e(); e++)
-		for(auto sb: BB.all(b))
+void ConditionalRestructurer::link(Block *b) {
+	for(auto e: b->outEdges()) {
+		for(auto sb: BB.all(b)) {
 			if((e->isTaken() && ((sb.snd & TAKEN) != 0))			// taken and taken generated
 			|| (e->isNotTaken() && ((sb.snd & NOT_TAKEN) != 0))	// not-taken and not-taken generated
 			|| (!e->isTaken() && !e->isNotTaken()))
@@ -507,6 +562,8 @@ void ConditionalRestructurer::make(Block *b) {
 					for(auto tb: BB.all(e->sink()))
 						build(sb.fst, tb.fst, e->flags());
 			}
+		}
+	}
 }
 
 } // otawa

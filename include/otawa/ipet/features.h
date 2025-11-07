@@ -21,9 +21,9 @@
 #ifndef OTAWA_IPET_FEATURES_H
 #define OTAWA_IPET_FEATURES_H
 
-#include <otawa/prop/Identifier.h>
 #include <otawa/ipet/ILPSystemGetter.h>
 #include <otawa/prog/WorkSpace.h>
+#include <otawa/prop/Identifier.h>
 #include <otawa/stats/BBStatCollector.h>
 
 namespace otawa {
@@ -92,7 +92,6 @@ public:
 protected:
 	virtual int getStat(BasicBlock *bb);
 };
-
 
 extern p::feature PIPELINE_TIME_FEATURE;
 typedef Pair<ot::time, ilp::Var *> pipeline_time_t;

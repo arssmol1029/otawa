@@ -30,7 +30,8 @@ namespace otawa {
 // CFGCheckSummer class
 class CFGCheckSummer: public CFGProcessor {
 public:
-	CFGCheckSummer(void);
+	static p::declare reg;
+	CFGCheckSummer(p::declare& r = reg);
 protected:
 	virtual void processCFG(WorkSpace *ws, CFG *cfg);
 };

@@ -33,13 +33,13 @@ namespace otawa {
 
 /**
  */
-EdgeProcessor::EdgeProcessor(void) {
-}
+/*EdgeProcessor::EdgeProcessor(void) {
+}*/
 
 /**
  */
-EdgeProcessor::EdgeProcessor(cstring name, elm::Version version): CFGProcessor(name, version) {
-}
+/*EdgeProcessor::EdgeProcessor(cstring name, elm::Version version): CFGProcessor(name, version) {
+}*/
 
 /**
  */
@@ -48,8 +48,8 @@ EdgeProcessor::EdgeProcessor(AbstractRegistration& reg): CFGProcessor(reg) {
 
 /**
  */
-EdgeProcessor::EdgeProcessor(cstring name, const Version& version, AbstractRegistration& reg): CFGProcessor(name, version, reg) {
-}
+/*EdgeProcessor::EdgeProcessor(cstring name, const Version& version, AbstractRegistration& reg): CFGProcessor(name, version, reg) {
+}*/
 
 /**
  */

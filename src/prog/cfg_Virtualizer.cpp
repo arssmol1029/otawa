@@ -55,7 +55,7 @@ typedef struct call_t {
  * @li @ref Inst
  * @ingroup cfg
  */
-Identifier<bool> NO_INLINE("otawa::NO_INLINE");
+p::id<bool> NO_INLINE("otawa::NO_INLINE");
 
 
 /**
@@ -67,7 +67,7 @@ Identifier<bool> NO_INLINE("otawa::NO_INLINE");
  * @li @ref Inst
  * @ingroup cfg
  */
-Identifier<bool> INLINING_POLICY("otawa::INLINING_POLICY");
+p::id<bool> INLINING_POLICY("otawa::INLINING_POLICY");
 
 
 /**
@@ -78,7 +78,7 @@ Identifier<bool> INLINING_POLICY("otawa::INLINING_POLICY");
  * @par Hooks
  * @li Configuration of @ref Virtualizer code processor.
  */
-Identifier<bool> VIRTUAL_DEFAULT("otawa::VIRTUAL_DEFAULT", true);
+p::id<bool> VIRTUAL_DEFAULT("otawa::VIRTUAL_DEFAULT", true);
 
 
 

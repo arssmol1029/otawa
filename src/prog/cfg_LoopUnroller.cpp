@@ -82,7 +82,7 @@ p::id<bool> UNROLL_THIS("otawa::UNROLL_THIS", true);
  *
  * @ingroup cfg
  */
-Identifier<Block *> UNROLLED_FROM("otawa::UNROLLED_FROM", 0);
+p::id<Block *> UNROLLED_FROM("otawa::UNROLLED_FROM", 0);
 
 
 /**
@@ -190,7 +190,6 @@ void LoopUnroller::unroll(otawa::CFG *cfg, Block *header, CFGMaker *vcfg) {
 				loopList.put(current);
 
 				// add exit edges destinations to the worklist
-				cerr << "DEBUG: " << current << io::endl;
 				for (Vector<Edge*>::Iter exitedge(**EXIT_LIST(current)); exitedge(); exitedge++)
 					if (!doneList.contains(exitedge->target())) {
 						workList.put(exitedge->target());

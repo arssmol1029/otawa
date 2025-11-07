@@ -22,6 +22,7 @@
 #include <otawa/cfg/CFGProvider.h>
 #include <otawa/prog/Process.h>
 #include <otawa/prog/Symbol.h>
+#include <otawa/proc/features.h>
 
 namespace otawa {
 
@@ -33,15 +34,15 @@ public:
 		: View("disassembly", "Disassembly", "Machine instructions composing the program."),
 		_ws(ws)
 		{}
-	
+
 	void start(otawa::BasicBlock *b) override {
 		i = b->begin();
 		if(!i.ended())
-			g = p::id<Symbol *>::Getter(*i, SYMBOL);	
+			g = p::id<Symbol *>::Getter(*i, SYMBOL);
 	}
-	
+
 	Inst *item() const override { return *i; }
-	
+
 	void next() override {
 		if(!g.ended())
 			g.next();
@@ -51,16 +52,16 @@ public:
 				g = p::id<Symbol *>::Getter(*i, SYMBOL);
 		}
 	}
-	
+
 	bool ended() const override { return i.ended(); }
-	
+
 	void print(io::Output& out) override {
 		if(!g.ended())
 			out << g->name() << ':';
 		else
 			i->dump(out);
 	}
-	
+
 private:
 	WorkSpace& _ws;
 	BasicBlock::InstIter i;
@@ -75,16 +76,16 @@ public:
 		view::View("source", "Source"),
 		_ws(ws)
 	{ }
- 
+
 	void start(BasicBlock *b) override
 		{ i = b->begin(); file = ""; line = 0; lookup(); }
 	bool ended() const override { return i.ended(); }
 	void next() override { i.next(); lookup(); }
 	Inst *item() const override { return *i; }
 	void print(io::Output& out) override { out << file << ':' << line; }
-	
+
 private:
-	
+
 	void lookup() {
 		while(!i.ended()) {
 			auto r = _ws.process()->getSourceLine(i->address());
@@ -96,7 +97,7 @@ private:
 			i.next();
 		}
 	}
-	
+
 	WorkSpace& _ws;
 	cstring file;
 	int line;
@@ -116,11 +117,11 @@ public:
 	bool ended() const override { return i.ended(); }
 	void next() override { i.next(); }
 	Inst *item() const override { return *i; }
-	
+
 	void print(io::Output& out) override {
 		out << " kind=" << i->getKind();
 	}
-	
+
 private:
 	WorkSpace& ws;
 	BasicBlock::InstIter i;
@@ -139,12 +140,12 @@ public:
 	bool ended() const override { return i.ended(); }
 	void next() override { i.next(); }
 	Inst *item() const override { return *i; }
-	
+
 	void print(io::Output& out) override {
 		auto pf = ws.process()->platform();
 		bool one = false;
 		RegSet set;
-		
+
 		// read registers
 		i->readRegSet(set);
 		if(!set.isEmpty()) {
@@ -152,7 +153,7 @@ public:
 			out << "read " << io::list(set, ", ",
 				[pf](io::Output& out, int i) { out << pf->findReg(i)->name(); });
 		}
-		
+
 		// write registers
 		set.clear();
 		i->writeRegSet(set);
@@ -163,12 +164,12 @@ public:
 			out << "write " << io::list(set, ", ",
 				[pf](io::Output& out, int i) { out << pf->findReg(i)->name(); });
 		}
-		
+
 		// no register
 		if(!one)
 			out << " none";
 	}
-	
+
 private:
 	WorkSpace& ws;
 	BasicBlock::InstIter i;
@@ -187,14 +188,14 @@ public:
 	bool ended() const override { return i.ended(); }
 	void next() override { p++; if(p >= b.length()) { i.next(); init(); }; }
 	Inst *item() const override { return *i; }
-	
+
 	void print(io::Output& out) override {
 		sem::Printer printer(ws.process()->platform());
 		printer.print(out, b[p]);
 	}
-	
+
 private:
-	
+
 	void init() {
 		while(!i.ended()) {
 			b.clear();
@@ -205,7 +206,7 @@ private:
 			i++;
 		}
 	}
-	
+
 	WorkSpace& ws;
 	BasicBlock::InstIter i;
 	sem::Block b;
@@ -213,18 +214,52 @@ private:
 };
 
 
+///
+class BytesView: public view::View {
+public:
+	BytesView(WorkSpace& workspace):
+		view::View("bytes", "Bytes", "View the bytes making an instruction."),
+		ws(workspace)
+	{}
+
+	void start(BasicBlock *b) override { i = b->begin(); }
+	bool ended() const override { return i.ended(); }
+	void next() override { i++; }
+	Inst *item() const override { return *i; }
+
+	void print(io::Output& out) override {
+		auto proc = ws.process();
+		bool fst = true;
+		out << i->address() << ' ';
+		for(auto a = i->address(); a < i->topAddress(); a = a + 1) {
+			if(fst)
+				fst = false;
+			else
+				out << ' ';
+			elm::t::uint8 byte;
+			proc->get(a, byte);
+			out << io::hex(byte).width(2).right().pad('0');
+		}
+	}
+
+private:
+	WorkSpace& ws;
+	BasicBlock::InstIter i;
+};
+
+
 /**
  * @class CFGProvider
  * Base class of all code processor producing CFGs. It provides common services
  * as availability of views like disassembly or source;
- * 
+ *
  * @par Provided features
  * * @ref COLLECTED_CFG_FEATURE
- * 
+ *
  * @par Required features
  * * view::BASE_FEATURE
  * * LABEL_FEATURE
- * 
+ *
  * @ingroup cfg
  */
 
@@ -232,7 +267,8 @@ p::declare CFGProvider::reg
 	= p::init("otawa::CFGProvider", Version(1, 0, 0))
 	.provide(COLLECTED_CFG_FEATURE)
 	.require(view::BASE_FEATURE)
-	.require(LABEL_FEATURE);
+	.require(LABEL_FEATURE)
+	.require(GLOBAL_STAT_FEATURE);
 
 ///
 CFGProvider::CFGProvider(p::declare& r):
@@ -242,10 +278,11 @@ CFGProvider::CFGProvider(p::declare& r):
 	sview(nullptr),
 	kview(nullptr),
 	rview(nullptr),
-	seview(nullptr)
+	seview(nullptr),
+	bview(nullptr)
 	{}
 
-///	
+///
 void *CFGProvider::interfaceFor(const AbstractFeature& feature) {
 	if(&feature == &COLLECTED_CFG_FEATURE)
 		return coll;
@@ -272,6 +309,9 @@ void CFGProvider::commit(WorkSpace *ws) {
 		seview = new SemView(*ws);
 		base->add(seview);
 	}
+	bview = new BytesView(*ws);
+	base->add(bview);
+
 }
 
 ///
@@ -303,6 +343,10 @@ void CFGProvider::destroy(WorkSpace *ws) {
 		ENTRY_CFG(ws).remove();
 		coll = nullptr;
 	}
+	if(bview != nullptr) {
+		base->remove(bview);
+		delete bview;
+	}
 }
 
 /**
@@ -317,6 +361,50 @@ void CFGProvider::destroy(WorkSpace *ws) {
  */
 void CFGProvider::setCollection(CFGCollection *collection) {
 	this->coll = collection;
+}
+
+///
+void CFGProvider::dumpGlobalStats(io::Output& out) {
+
+	// gather information
+	auto cfg_cnt = coll->count();
+	auto block_cnt = coll->countBlocks();
+	auto bb_cnt = 0, call_cnt = 0, phony_cnt = 0, unknown_branch_cnt = 0,
+		unknown_call_cnt = 0, edge_cnt = 0;
+	auto code_size = 0, inst_cnt = 0;
+
+	for(auto g: *coll)
+		for(auto v: *g) {
+			edge_cnt += v->countOuts();
+			if(v->isBasic()) {
+				auto bb = v->toBasic();
+				bb_cnt++;
+				inst_cnt += bb->count();
+				code_size += bb->size();
+			}
+			else if(v->isSynth()) {
+				auto call = v->toSynth();
+				call_cnt++;
+				if(call->callee() == nullptr)
+					unknown_call_cnt++;
+			}
+			else if(v->isPhony())
+				phony_cnt++;
+			else if(v->isUnknown())
+				unknown_branch_cnt++;
+		}
+
+	// display it
+	out << "cfg/cfg-count: " << cfg_cnt << io::endl;
+	out << "cfg/block-count: " << block_cnt << io::endl;
+	out << "cfg/edge-count: " << edge_cnt << io::endl;
+	out << "cfg/inst-count: " << inst_cnt << io::endl;
+	out << "cfg/bb-count: " << bb_cnt << io::endl;
+	out << "cfg/call-count: " << call_cnt << io::endl;
+	out << "cfg/phony-count: " << phony_cnt << io::endl;
+	out << "cfg/unknown-branch-count: " << unknown_branch_cnt << io::endl;
+	out << "cfg/unknown-call-count: " << unknown_call_cnt << io::endl;
+	out << "cfg/code-size: " << code_size << io::endl;
 }
 
 }	// otawa

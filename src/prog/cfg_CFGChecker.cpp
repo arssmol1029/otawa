@@ -77,6 +77,7 @@ void CFGChecker::configure(const PropList& props) {
 /**
  */
 void CFGChecker::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	failed = false;
 }
 

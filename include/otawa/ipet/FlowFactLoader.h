@@ -33,23 +33,22 @@ protected:
 	void setup(WorkSpace *ws) override;
 	void cleanup (WorkSpace *fw) override;
 	void processBB(WorkSpace *ws, CFG *cfg, Block *bb, const ContextualPath& path) override;
+	void processCFG(WorkSpace *ws, CFG *cfg) override;
 
 private:
-	bool lines_available;
-	int total_loop, found_loop, line_loop;
-	int max, total, min;
-	bool isIntoConstraint;//MDM 
-	/*genstruct::*/Vector<  Block *> seenFunction;//MDM endListContraint
-	/*genstruct::*/Vector <Pair < ContextualPath, ContextualPath> >  ListOfPathOfBenginingOfConstraint;//MDM  
-
-	 
-	void transferConflict(Inst *source, /*BasicBlock*/Block *bb, const ContextualPath& path, bool intoLoop);//MDM
+	Vector< Block *> seenFunction;
+	Vector<Pair <ContextualPath, ContextualPath> >  ListOfPathOfBenginingOfConstraint;//MDM
+	void transferConflict(Inst *source, Block *bb, const ContextualPath& path, bool intoLoop);//MDM
 	
-	DomInfo *dom;
-
 	bool scan(Block *v, Block *t, const ContextualPath& path);
 	bool transfer(Inst *source, Block *bb, const ContextualPath& path);
 	bool lookLineAt(Inst *source, Block *bb, const ContextualPath& path);
+
+	bool lines_available;
+	int total_loop, found_loop, line_loop;
+	int max, total, min;
+	bool isIntoConstraint;
+	DomInfo *dom;
 };
 
 } } // otawa::ipet

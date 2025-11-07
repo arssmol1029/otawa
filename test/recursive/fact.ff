@@ -1,0 +1,4 @@
+checksum "fact.arm" 0x79541377;
+
+recurse "fact" 7 ; // 000100c2 (fact.c:9)
+

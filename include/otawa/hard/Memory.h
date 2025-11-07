@@ -142,7 +142,7 @@ public:
 private:
 	string _name;
 	Address _address;
-	int _size;
+	t::uint32 _size;
 	type_t _type;
 	ot::time _latency, _power, _write_latency;
 	int _block_bits;
@@ -150,7 +150,7 @@ private:
 	bool _cached;
 	bool _on_chip;
 	bool _writable;
-	int _port_num;
+	t::uint32 _port_num;
 	const Bus *_bus;
 };
 

@@ -31,11 +31,11 @@ described in the following sections.
 In addition, describing a WCET computation allows to seamlessly use it
 under the OTAWA plugin inside Eclipse. The plugin has the ability
 to understand the script and to translate the configuration
-into a user interface form adapted to Eclipse. 
+into a user interface form adapted to Eclipse.
 
 ===== Notation =====
 
-The description of the XML files in this document merges 
+The description of the XML files in this document merges
 [[http://www.w3.org/XML/|XML]] textual format with
 [[http://fr.wikipedia.org/wiki/Extended_Backus-Naur_Form|EBNF]].
 
@@ -101,11 +101,11 @@ is called ''otawa-script'':
   <!-- DESCRIPTION -->
 
   <!-- IDENTIFICATION -->
-  
+
   <!-- CONFIGURATION -->?
-  
+
   <!-- PLATFORM -->?
-  
+
   <!-- SCRIPT -->?
 
 </code>
@@ -139,7 +139,7 @@ a structured documentation, it is described in
 the internal work of the script inside OTAWA. The ''to'' attributes contain
 paths that are used to retrieve plugins used in the WCET computation.
 If a relative path is used, it is based on the directory containing
-the script file. 
+the script file.
 
 ==== Script Identification ====
 
@@ -170,7 +170,7 @@ The platform provide details about the hardware feature of the targeted system.
 
 <code xml>
 <!-- PLATFORM :: -->
-<platform>
+<platform processor="PATH"?>
 	<!-- PIPELINE -->?
 	<!-- CACHES -->?
 	<!-- MEMORY -->?
@@ -202,6 +202,8 @@ are resolved from the XML base of the document, that is, the directory
 containing the script file.
 
 Their content being very complex is described in their own parts.
+
+Another way to pass a processor (instead of pipeline description inclusion) is the use of a processor defined in a plug-in. The path to the processor, usually ''PLUGIN_PATH::PROCESSOR_NAME'' has to be passed in the attribute ''processor''. Look to the plug-in to find the path of contained processor description if any.
 
 
 ==== Configuration Description ====
@@ -244,7 +246,7 @@ to activate or not the use of prefetching from a flash memory:
 	<help>MPC5554 provides flash prefetching to improve performances.
 	You may activate it or no.</help>
 </item>
-</code> 
+</code>
 
 === ''int'' type ===
 
@@ -304,7 +306,7 @@ is considered as the default.
 
 The ''range'' configuration type is useful to display a choice to the user in a textual way
 while keeping hidden the associated integer value. The example allows to select a multiplier
-implementation in order to compute for a processor delivered as an IP. 
+implementation in order to compute for a processor delivered as an IP.
 
 <code xml>
 	<item name="multiplier" type="enum" label="multiplier" default="m32x32">
@@ -383,9 +385,9 @@ The matching property identifier is retrieved from its //C++PATH// and its ''val
 is converted according to the type of the identifier and pushed in the property list
 used to configure the code processor. If the ''add'' attribute is to ''yes'' or ''true'',
 the value is added to the property list such that several values with the same identifier
-can be added to the configuration property list. 
+can be added to the configuration property list.
 
-Below is a small example for the //LPC2138// microprocessor: 
+Below is a small example for the //LPC2138// microprocessor:
 <code xml>
 <script>
     <step require="otawa::VIRTUALIZED_CFG_FEATURE"/>
@@ -438,7 +440,7 @@ in such an organization:
   <otawa-script
     xmlns:xi="http://www.w3.org/2001/XInclude"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
- 
+
     <info> ... </info>?
     <name> ... </name>
  	<configuration> ... </configuration>
@@ -448,9 +450,9 @@ in such an organization:
 		<xi:include href="mpc5554/pipeline.xml"/>
   		<xi:include href="mpc5554/cache.xml"/>
   		<xi:include href="mpc5554/memory.xml"/>
-	</platform>		
+	</platform>
 
-	<script> ... </script> 
+	<script> ... </script>
 </otawa-script>
 </code>
 
@@ -465,7 +467,7 @@ without to have to fix the paths of the included file.
 
 In the example above, the script is contained in a file named ''mpc5554.osx''
 and the included files are found out from a directory named ''mpc5554'' installed
-in the same directory than the entry file ''mpc5554.osx''. It is also advised 
+in the same directory than the entry file ''mpc5554.osx''. It is also advised
 to put the included file in a sub-directory and to not suffix these files
 with ''.osx'' in order to not confuse application using the ''.osx'' files
 (as the OTAWA Eclipse plugin).
@@ -516,7 +518,7 @@ is very versatile and provide usually operators to perform computation:
   * and a lot of common mathematic, textual and logic functions.
 
 To set the value of an attribute of a script element, one can use the following syntax.
-The ''xsl:value'' will be first evaluated to produce the //VALUE// and, then, 
+The ''xsl:value'' will be first evaluated to produce the //VALUE// and, then,
 the ''xsl::attribute'' takes effect to add an attribute named //NAME// to ''my-element''
 with the computed //VALUE//.
 <code xml>
@@ -717,7 +719,7 @@ The supported flags are:
   * ''IS_MULTI'' if the instruction performs multiple accesses to memory,
   * ''IS_SPECIAL'', other types of instructions not covered by the existing flags,
   * ''IS_INDIRECT'' if the instruction performs an indirect branch,
-  * ''IS_ATOMIC'' if the instruction performs atomic access to memory (in case of parallel access to memory). 
+  * ''IS_ATOMIC'' if the instruction performs atomic access to memory (in case of parallel access to memory).
 
 Hexadecimal numbers are also accepted as flag masks to cope with the specificities of some
 instruction sets.
@@ -750,7 +752,7 @@ The syntax of functional units is given below:
 	<name>STRING</name>?
 	<width>INT</width>?
 	<latency>INT</latency>?
-	<pipelined>BOOL</pipelined>	
+	<pipelined>BOOL</pipelined>
 </code>
 
 The ''name'' allows to associatve the functional unit with a name and is only used foer human user convenience,
@@ -772,7 +774,7 @@ Below is an example of a multiple ALU functional unit in a superscalar microproc
 	<width>4</width>
 	<latency>1</latency>
 </fu>
-</code> 
+</code>
 
 The coming example is a multiplication of 4-cycles supporting pipelining of operations:
 <code xml>
@@ -833,7 +835,7 @@ Below is the example of simple FIFO queue between a fetch stage and a decode sta
 	<output ref="DI"/>
 </queue>
 </code>
- 
+
 In this second example, a reorder buffer stores instructions until
 they have been executed by the ''EX'' stage:
 <code xml>
@@ -903,7 +905,7 @@ The content of a cache element, //CACHE//, is defined below:
 	<set_bits>INT<set_bits>
 	(<next ref="ID"/> | <next> CACHE </next>)?
   	<replace>NONE|OTHER||LRU|RANDOM|FIFO|PLRU</replace>?	<!-- default: LRU -->
- 	<write>WRITE_THROUGH|WRITE_BACK</write>?				<!-- default: WRITE_THROUGH --> 
+ 	<write>WRITE_THROUGH|WRITE_BACK</write>?				<!-- default: WRITE_THROUGH -->
 	<allocate>BOOL</allocate>?								<!-- default: true -->
 </code>
 
@@ -1035,7 +1037,7 @@ addresses over different address spaces. An address is made of two components:
   * offset -- identification of a byte in an address space on 32-bits.
 
 One must observe that the address space (-1) or 0xffffffff is used to represent the null address,
-that is, the abstract value representing no address. 
+that is, the abstract value representing no address.
 
 <code xml>
 <!-- ADDRESS ::= -->
@@ -1118,17 +1120,17 @@ The format of BHT is displayed below:
 <code xml>
 <!-- BHT ::= -->
 	<bht class="otawa::hard::BHT">
-	
+
 		<block_bits>INT</block_bits>
 		<row_bits>INT</row_bits>
 		<way_bits>INT</way_bits>
 		<replace>LRU|RANDOM|FIFO|PLRU</replace>
-	
+
 		<cond_penalty>INT</cond_penalty>?
 		<indirect_penalty>INT</indirect_penalty>
 		<cond_indirect_penalty>INT>/cond_indirect_penalty>
 		<def_predict>PREDICT_TAKEN|PREDICT_NOT_TAKEN|PREDICT_DIRECT</def_predict>
-	</bht>	
+	</bht>
 </code>
 
 The first four elements describes the cache nature of the BHT:

@@ -1,18 +1,20 @@
 CMakeFiles
-Makefile
 cmake_install.cmake
 CMakeCache.txt
+Makefile
 install_manifest.txt
 doxygen.err
 .kdev4
 otawa.kdev4
 
-
+*.lp
+*.o
 *.so
+*.dylib
 *.cmake
 *~
 
-config.h
+/config.h
 dist/otawa-install.py
 src/prog/ipet_parser.cpp
 src/prog/ipet_parser.h
@@ -53,3 +55,10 @@ test/props/test_props
 test/reg/test_reg
 test/steps/
 test/test_MemorySet
+test/sem/test_sem
+
+*-otawa
+__pycache__
+python/config.py
+python/build
+

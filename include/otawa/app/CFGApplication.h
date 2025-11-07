@@ -37,12 +37,16 @@ protected:
 	void work(const string& entry, PropList &props) override;
 
 	void prepareCFG(const string& entry, PropList& props);
-	
+	inline const string& entry() const { return _entry; }
+
 	option::SwitchOption
 		cfg_raw,
 		cfg_virtualize,
 		cfg_unroll,
 		no_cfg_tune;
+
+private:
+	string _entry;
 };
 
 } // otawa

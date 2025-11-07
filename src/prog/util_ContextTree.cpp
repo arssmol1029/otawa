@@ -3,7 +3,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2005-07, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -15,7 +15,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
@@ -100,7 +100,7 @@ ContextTree::ContextTree(CFG *cfg, ContextTree *parent, bool do_inline):
 
 	ASSERT(cfg);
 	TRACE("Computing " << cfg->label());
-	
+
 	/*
 	 * First, create a ContextTree for each loop.
 	 */
@@ -125,7 +125,7 @@ ContextTree::ContextTree(CFG *cfg, ContextTree *parent, bool do_inline):
 				OWNER_CONTEXT_TREE(ENCLOSING_LOOP_HEADER(*bb))->addChild(OWNER_CONTEXT_TREE(*bb));
 			}
 		} else {
-			/* Not loop header: add the BasicBlock to its ContextTree */		
+			/* Not loop header: add the BasicBlock to its ContextTree */
 			if (!ENCLOSING_LOOP_HEADER(*bb)) {
 				/* bb is not in a loop: add bb to the root ContextTree */
 				addBlock(*bb, do_inline);
@@ -137,7 +137,7 @@ ContextTree::ContextTree(CFG *cfg, ContextTree *parent, bool do_inline):
 				OWNER_CONTEXT_TREE(*bb) = parent;
 			}
 		}
-	}	
+	}
 }
 
 
@@ -175,22 +175,22 @@ ContextTree::~ContextTree(void) {
 void ContextTree::addBlock(Block *bb, bool do_inline) {
 	ASSERT(bb);
 	TRACE("inline=" << _inline);
-	
+
 	// Add the BB
 	_bbs.add(bb);
-	
+
 	// Process call
 	if(do_inline && bb->isCall()) {
 			if(bb->toSynth()->callee()) {
 
-				
+
 				// Detect recursivity
 				for(ContextTree *cur = this; cur; cur = cur->parent())
 					if(cur->kind() != LOOP && bb->toSynth()->callee() == cur->cfg()) {
 						return;
 					}
-				
-				// Add the child 
+
+				// Add the child
 				addChild(new ContextTree(bb->toSynth()->callee(), enclosingFunction()));
 			}
 	}
@@ -311,7 +311,7 @@ ContextTree *ContextTree::enclosingFunction(void) {
 
 /**
  * @class ContextTreeBuilder
- * This processor produces context tree information. 
+ * This processor produces context tree information.
  *
  * @par Configuration
  * none
@@ -328,12 +328,19 @@ ContextTree *ContextTree::enclosingFunction(void) {
  * none
  */
 
-ContextTreeBuilder::ContextTreeBuilder(void)
-: Processor("otawa::context_tree_builder", Version(1, 0, 0)) {
-	require(DOMINANCE_FEATURE);
-	require(LOOP_HEADERS_FEATURE);
-	require(LOOP_INFO_FEATURE);
-	provide(CONTEXT_TREE_FEATURE);
+///
+p::declare ContextTreeBuilder::reg =
+	p::init("otawa::context_tree_builder", Version(1, 0, 0))
+	.make<ContextTreeBuilder>()
+	.require(DOMINANCE_FEATURE)
+	.require(LOOP_HEADERS_FEATURE)
+	.require(LOOP_INFO_FEATURE)
+	.provide(CONTEXT_TREE_FEATURE);
+
+
+///
+ContextTreeBuilder::ContextTreeBuilder(p::declare& r)
+: Processor(r) {
 }
 
 
@@ -348,7 +355,7 @@ void ContextTreeBuilder::processWorkSpace(WorkSpace *fw) {
 /**
  * @class ContextTreeByCFGBuilder
  * Build a context tree for each CFG involved in the current computation.
- * 
+ *
  * @par Configuration
  * none
  *
@@ -366,14 +373,20 @@ void ContextTreeBuilder::processWorkSpace(WorkSpace *fw) {
  */
 
 
+///
+p::declare ContextTreeByCFGBuilder::reg =
+	p::init("otawa::ContextTreeByCFGBuilder", Version(1, 0, 0))
+	.make<ContextTreeByCFGBuilder>()
+	.require(DOMINANCE_FEATURE)
+	.require(LOOP_HEADERS_FEATURE)
+	.require(LOOP_INFO_FEATURE)
+	.provide(CONTEXT_TREE_BY_CFG_FEATURE);
+
+
 /**
  */
-ContextTreeByCFGBuilder::ContextTreeByCFGBuilder(void)
-: CFGProcessor("otawa::ContextTreeByCFGBuilder", Version(1, 0, 0)), fst(true) {
-	require(DOMINANCE_FEATURE);
-	require(LOOP_HEADERS_FEATURE);
-	require(LOOP_INFO_FEATURE);
-	provide(CONTEXT_TREE_BY_CFG_FEATURE);
+ContextTreeByCFGBuilder::ContextTreeByCFGBuilder(p::declare& r)
+: CFGProcessor(r), fst(true) {
 }
 
 
@@ -391,43 +404,43 @@ void ContextTreeByCFGBuilder::processCFG(WorkSpace *fw, CFG *cfg) {
 /**
  * This feature asserts that a context tree of the task is available in
  * the framework.
- * 
+ *
  * @par Properties
- * @li @ref CONTEXT_TREE (hooked to the @ref FrameWork). 
+ * @li @ref CONTEXT_TREE (hooked to the @ref FrameWork).
  */
-Feature<ContextTreeBuilder> CONTEXT_TREE_FEATURE("otawa::CONTEXT_TREE_FEATURE");
+p::feature CONTEXT_TREE_FEATURE("otawa::CONTEXT_TREE_FEATURE", p::make<ContextTreeBuilder>());
 
 
 /**
  * Assert that a context tree has been built for each CFG involved in the
  * current computation.
- * 
+ *
  * @par Properties
  * @li @ref CONTEXT_TREE (hooked to the @ref CFG).
  */
-Feature<ContextTreeByCFGBuilder>
-	CONTEXT_TREE_BY_CFG_FEATURE("otawa::CONTEXT_TREE_BY_CFG_FEATURE");
+p::feature CONTEXT_TREE_BY_CFG_FEATURE("otawa::CONTEXT_TREE_BY_CFG_FEATURE",
+	p::make<ContextTreeByCFGBuilder>());
 
 
 /**
  * This property identifier provides a context tree hooked to a framework.
  * A null pointer is retrieved if the context tree is not computed.
- * 
+ *
  * @par Hooks
  * @li @ref FrameWork
  */
-Identifier<ContextTree *> CONTEXT_TREE("otawa::CONTEXT_TREE", 0);
+p::id<ContextTree *> CONTEXT_TREE("otawa::CONTEXT_TREE", 0);
 
 
 /**
  * Annotations with this identifier are hooked to basic blocks and gives
  * the owner context tree (ContextTree * data).
- * 
+ *
  * @par Hooks
  * @li @ref BasicBlock
- * 
+ *
  * @deprecated	Not working without inlining.
  */
-Identifier<ContextTree *> OWNER_CONTEXT_TREE("otawa::OWNER_CONTEXT_TREE", 0);
+p::id<ContextTree *> OWNER_CONTEXT_TREE("otawa::OWNER_CONTEXT_TREE", 0);
 
 } // otawa

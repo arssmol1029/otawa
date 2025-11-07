@@ -232,8 +232,6 @@ void SubCFGBuilder::transform(CFG *cfg, CFGMaker& maker) {
 			if(IS_STOP(bb))
 				stop.snd = ADDR(bb);
 
-			log << "DEBUG: splitting " << start << " - " << stop << io::endl;
-
 			// build the split block
 			Vector<Inst *> is;
 			auto i = bb->insts();

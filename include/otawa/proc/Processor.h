@@ -40,10 +40,11 @@ namespace otawa {
 using namespace elm;
 class AbstractFeature;
 class Configuration;
-class WorkSpace;
 class FeatureDependency;
+class Inst;
 class Progress;
 class StatCollector;
+class WorkSpace;
 
 
 // Processor class
@@ -54,7 +55,7 @@ class Processor: public otawa::Monitor {
 	class Remover: public elm::Cleaner {
 	public:
 		inline Remover(const Ref<T, Identifier<T> >& ref): _ref(ref.props(), ref.id()) { }
-		virtual void clean(void) { _ref.remove(); }
+		virtual void clean() { _ref.remove(); }
 	protected:
 		inline const Ref<T, Identifier<T> >& ref(void) const { return _ref; }
 		Ref<T, Identifier<T> > _ref;
@@ -64,24 +65,22 @@ class Processor: public otawa::Monitor {
 	class Deletor: public Remover<T *> {
 	public:
 		inline Deletor(const Ref<T *, Identifier<T *> >& ref): Remover<T *>(ref) { }
-		virtual void clean(void) { delete Remover<T *>::ref().get(); Remover<T *>::clean(); }
+		virtual void clean() { delete Remover<T *>::ref().get(); Remover<T *>::clean(); }
 	};
 
 public:
 	static Processor& null;
 
 	// Constructors
-	Processor(void);
-	Processor(AbstractRegistration& registration);
-	Processor(String name, Version version);
-	Processor(String name, Version version, AbstractRegistration& registration);
-	virtual ~Processor(void);
 	static p::declare reg;
+	Processor();
+	Processor(AbstractRegistration& registration);
+	virtual ~Processor();
 
 	// Accessors
-	inline elm::String name(void) const { return _reg->name(); }
-	inline elm::Version version(void) const { return _reg->version(); }
-	inline AbstractRegistration& registration(void) const { return *_reg; }
+	inline elm::String name() const { return _reg->name(); }
+	inline elm::Version version() const { return _reg->version(); }
+	inline AbstractRegistration& registration() const { return *_reg; }
 	virtual void *interfaceFor(const AbstractFeature& feature);
 
 	// Mutators
@@ -104,20 +103,18 @@ public:
 	// Statistics Properties
 	static p::id<elm::sys::time_t> RUNTIME;
 
-	// Deprecated
-	Processor(const PropList& props);
-	Processor(elm::String name, elm::Version version, const PropList& props);
-
 protected:
 	static const t::uint32
-		IS_TIMED		= 0x001 << CUSTOM_SHIFT,
-		IS_ALLOCATED	= 0x004 << CUSTOM_SHIFT,
-		IS_PREPARED		= 0x008 << CUSTOM_SHIFT,
-		IS_COLLECTING	= 0x010 << CUSTOM_SHIFT,
-		IS_TIED			= 0x020 << CUSTOM_SHIFT,
-		IS_DONE			= 0x040 << CUSTOM_SHIFT,
-		IS_DUMPING		= 0x080 << CUSTOM_SHIFT,
-		CLOSE_DUMP		= 0x100 << CUSTOM_SHIFT;
+		IS_TIMED			= 0x001 << CUSTOM_SHIFT,
+		IS_ALLOCATED		= 0x004 << CUSTOM_SHIFT,
+		IS_PREPARED			= 0x008 << CUSTOM_SHIFT,
+		IS_COLLECTING		= 0x010 << CUSTOM_SHIFT,
+		IS_TIED				= 0x020 << CUSTOM_SHIFT,
+		IS_DONE				= 0x040 << CUSTOM_SHIFT,
+		IS_DUMPING			= 0x080 << CUSTOM_SHIFT,
+		CLOSE_DUMP			= 0x100 << CUSTOM_SHIFT,
+		HAS_GLOBAL_STATS	= 0x200 << CUSTOM_SHIFT,
+		DO_POST_COND		= 0x400 << CUSTOM_SHIFT;
 	PropList *stats;
 
 	// accessors
@@ -129,17 +126,17 @@ protected:
 	inline bool isCollectingStats(void) const { return flags & IS_COLLECTING; }
 	inline bool isDone() const { return flags & IS_DONE; }
 	inline bool isDumping() const { return flags & IS_DUMPING; }
-
-	// configuration
-	void require(const AbstractFeature& feature);
-	void provide(const AbstractFeature& feature);
-	void invalidate(const AbstractFeature& feature);
-	void use(const AbstractFeature& feature);
+	inline bool hasGlobalStats() const { return flags & HAS_GLOBAL_STATS; }
+	inline bool checkPostCond() const { return flags & DO_POST_COND; }
+	string instInfo(Inst *inst) const;
 
 	// utilities
+	void info(const String& message);
 	void warn(const String& message);
-	inline WorkSpace *workspace(void) const { return ws; }
-	inline Progress& progress(void) { return *_progress; }
+	void error(const string& message);
+	void fatal(const string& message);
+	inline WorkSpace *workspace() const { return ws; }
+	inline Progress& progress() { return *_progress; }
 	void record(StatCollector *collector);
 	void track(Cleaner *cleaner);
 	template <class T> void track(const Ref<T, const Identifier<T> >& ref)
@@ -158,6 +155,7 @@ protected:
 	virtual void commit(WorkSpace *ws);
 	virtual void destroy(WorkSpace *ws);
 	virtual void dump(WorkSpace *ws, Output& out);
+	virtual void dumpGlobalStats(Output& out);
 
 	// deprecated
 	void recordStat(const AbstractFeature& feature, StatCollector *collector);
@@ -197,6 +195,7 @@ extern p::id<bool> DUMP;
 extern p::id<string> DUMP_FOR;
 extern p::id<string> DUMP_TO;
 extern p::id<elm::io::OutStream *> DUMP_STREAM;
+extern p::id<bool> POST_COND;
 
 
 // NullProcessor class
@@ -209,7 +208,7 @@ public:
 // NoProcessor class
 class NoProcessor: public Processor {
 protected:
-	virtual void processWorkSpace(WorkSpace *fw);
+	void processWorkSpace(WorkSpace *fw) override;
 public:
 	NoProcessor(void);
 };

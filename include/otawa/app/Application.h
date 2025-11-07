@@ -55,7 +55,7 @@ public:
 		cstring _author = "",
 		cstring _copyright = ""
 	);
-	virtual ~Application(void);
+	virtual ~Application();
 
 protected:
 	virtual void prepare(PropList& props);
@@ -93,6 +93,10 @@ protected:
 	option::ListOption<string> log_for;
 	option::ListOption<string> dump_for;
 	option::SwitchOption view;
+	option::SwitchOption global_stats;
+	option::ListOption<string> global_stats_for;
+	option::Value<string> global_stats_to;
+	option::Switch post_cond;
 
 private:
 	LogOption log_level;

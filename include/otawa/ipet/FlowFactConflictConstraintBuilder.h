@@ -3,7 +3,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2005-08, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -15,17 +15,17 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 #ifndef OTAWA_IPET_IPET_FLOW_FACT_CONFLICT_CONSTRAINT_BUILDER_H
 #define OTAWA_IPET_IPET_FLOW_FACT_CONFLICT_CONSTRAINT_BUILDER_H
-#include "../ipet/features.h"
+#include "features.h"
 #include <otawa/proc/Feature.h>
 #include <otawa/proc/BBProcessor.h>
-#include <otawa/flowfact/features.h>  
-#include "../flowfact/conflict.h"  
-namespace otawa { 
+#include <otawa/flowfact/features.h>
+#include <otawa/flowfact/conflict.h>
+namespace otawa {
 
 using namespace elm;
 
@@ -33,9 +33,9 @@ using namespace elm;
 namespace ilp { class System; }
 
 namespace ipet {
-	 
-		
-typedef /*genstruct::*/Vector <Block *> BBList;		
+
+
+typedef /*genstruct::*/Vector <Block *> BBList;
 typedef Pair<Block *, int> bbInfo;
 typedef Pair<Block *, LockPtr<ListOfEndConflict> > endInfo;
 
@@ -45,7 +45,7 @@ class EdgeInfoOfBB {
 		EdgeInfoOfBB():bb(NULL),edgeOfConflict(NULL){}
 		inline Block * getBlock(){return bb;}
 		inline LockPtr<EdgeInfoOfConflict>  getEdges(){return edgeOfConflict;}
-		
+
 	private :
 		Block * bb;
 		LockPtr<EdgeInfoOfConflict> edgeOfConflict;
@@ -53,7 +53,7 @@ class EdgeInfoOfBB {
 
 class EdgeAnnotation {
 	public :
-		
+
 		EdgeAnnotation(int m, int p, ilp::Var * v ): me(m), pe(p), var (v)  {}
 		EdgeAnnotation(): me(1), pe(1), var (NULL)  {}
 		inline int getMe() { return me;}
@@ -62,14 +62,14 @@ class EdgeAnnotation {
 		inline int getPe() {return pe;}
 		inline ilp::Var * getVar(){ return var;}
 
-		
+
 		static inline bool equals(const EdgeAnnotation & p1, const EdgeAnnotation & p2) { return p1.var == p2.var; }
-		
+
 	private :
 		int me;
 		int pe;
 		ilp::Var *var ;
- 
+
 };
 static inline bool  operator==  (const EdgeAnnotation & p1 , const EdgeAnnotation & p2) { return EdgeAnnotation::equals(p1,p2); }
 
@@ -90,13 +90,13 @@ class EdgeInfoConflict {
 			inline void addAnnotationAndVar( EdgeAnnotation an, ilp::Var * v) { listOfAnnotatedEdges.push(an);E.push(v);}
 
 			inline int nbEdges(){return listOfAnnotatedEdges.length();}
-			
+
 			inline void addAnnotation( EdgeAnnotation an) { listOfAnnotatedEdges.push(an);}
 			inline EdgeAnnotation popEdge(){return listOfAnnotatedEdges.pop();}
 
 			inline bool isMemEdge (  const EdgeAnnotation &anseqed){
 				for (int i=0;i<listOfAnnotatedEdges.length();i++){
-					if (EdgeAnnotation::equals(anseqed,listOfAnnotatedEdges.get(i)))   return true; 
+					if (EdgeAnnotation::equals(anseqed,listOfAnnotatedEdges.get(i)))   return true;
 				}
 				return false;
 			}
@@ -108,7 +108,7 @@ class EdgeInfoConflict {
 		BBList myLoop;
 		 /*genstruct::*/Vector<ilp::Var *> E;
 		 /*genstruct::*/Vector<EdgeAnnotation> listOfAnnotatedEdges;
-	
+
 };
 
 class ListOfEdgeInfoOfBB: public  /*genstruct::*/Vector <EdgeInfoOfBB>{
@@ -119,17 +119,17 @@ public :
 	int nbContainingConflictEdges(int idConflict,  int level  )const;
 
 };
-	
-							
+
+
 class ConflictType: public  /*genstruct::*/Vector <EdgeInfoConflict> {
 	public :
 		int  getedgeInfoOfConstraint ( otawa::Block * bbnext)const;
- 
+
 
 };
 
-	
-	
+
+
 // FlowFactConflictConstraintBuilder class
 
 
@@ -145,11 +145,11 @@ public:
 protected:
 	virtual void processBB(WorkSpace *ws, CFG *cfg, Block *bb);
 	virtual void setup(WorkSpace *ws);
-	virtual void processBBConflict(WorkSpace *ws ) ; 
-	virtual void processWorkSpace(WorkSpace *fw); 
-	
+	virtual void processBBConflict(WorkSpace *ws ) ;
+	virtual void processWorkSpace(WorkSpace *fw);
 
-	
+
+
 private:
 	ilp::System *system;
 	bool _explicit;
@@ -164,15 +164,15 @@ private:
 	LoopInfo getLoopInfo ( Block * currentLoop); //getloopInfo of current conflict
 	bool nextBB(    Block * bb, int lg1, /*genstruct::*/Vector< int> &listOfNextEdge, int level,  BBList &seen );
 	bool getNext(	Block * bb, int toPush,  /*genstruct::*/Vector< int> & listOfNextEdge, int level,  BBList &seen);
-	
+
 	BBList seenFunction;//endListContraint
-	
+
 	/*genstruct::*/Vector< Pair < Block *,LoopInfo > >  conflictLoopInfo;//loop info of current conflict
 	/*genstruct::*/Vector<  endInfo> constraintList;//endListContraint
  	/*genstruct::*/Vector<  bbInfo> bbUnqualifiedLoopList; // basic bloc + it for unqualified constraint
 	/*genstruct::*/Vector < Pair < bbInfo, LockPtr <ListOfLoopConflict > > > bbQualifiedLoopList; //for qualified constraint
 	ListOfEdgeInfoOfBB EdgeList;//ALL
-	ListOfEdgeInfoOfBB EdgeListOfConstraint; 	// EdgeListOfConstraint list of edge of the current contraint	
+	ListOfEdgeInfoOfBB EdgeListOfConstraint; 	// EdgeListOfConstraint list of edge of the current contraint
 	ConflictType listOfEdges;//current eval list
 	BBList endBBForCurrentCte;
 	int nbOfConstraint;
@@ -180,9 +180,9 @@ private:
 	/*genstruct::*/Vector< Pair < Block *, /*genstruct::*/Vector< int > > >  indexListByLevel; //edge are sort by level of loop into a conflict
 	EdgeInfoConflict  conflictListEvalTohead; 	//current conflict eval
 	int nbBBOfLevel ;
-	int MaxnbBBOfLevel ; 	
+	int MaxnbBBOfLevel ;
 
-	 
+
 };
 
 } } // otawa::ipet

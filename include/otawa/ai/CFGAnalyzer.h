@@ -37,17 +37,29 @@ protected:
 
 typedef std::function<void(State *)> state_collector_t;
 
+class Visitor {
+public:
+	virtual ~Visitor();
+	virtual void visit(ai::State *state) = 0;
+};
+
 class CFGAnalyzer: public AbstractInterpreter {
 public:
 	CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry = nullptr);
+	CFGAnalyzer(const CFGCollection& coll, Domain& domain,
+		Monitor& monitor = Monitor::null, State *entry = nullptr);
 	~CFGAnalyzer();
 
 	void process();
 
-	inline State *before(Edge *e) { return states[e->source()->id()]; }
+	inline State *before(Edge *e) {
+		return states[e->source()->id()];
+	}
 	State *after(Edge *e);
 	State *before(Block *v);
-	inline State *after(Block *v)  { return states[v->id()]; }
+	inline State *after(Block *v)  {
+		return states[v->id()];
+	}
 	inline void release(State *s) { in_use.remove(s); }
 	inline void use(State *s) { in_use.add(s); }
 
@@ -58,15 +70,16 @@ public:
 		for(auto s: states) if(s != nullptr) f(s);
 		for(auto s: in_use) if(s != nullptr) f(s);
 	}
+	void visit(Visitor& visitor);
 
 	void setTrace(io::StructuredOutput& t);
 
 private:
-	
+
 	void beginTrace();
 	void endTrace();
 	void doTrace(Block *v, cstring type, State *s);
-	
+
 	Monitor& mon;
 	const CFGCollection *cfgs;
 	AllocArray<State *> states;

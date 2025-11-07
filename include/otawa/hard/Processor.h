@@ -39,6 +39,38 @@ namespace hard {
 
 using namespace elm;
 
+class Resource {
+	friend class Processor;
+	SERIALIZABLE(otawa::hard::Resource, FIELD(name) & FIELD(size));
+public:
+
+	typedef enum {
+		NO_TYPE,
+		STAGE,
+		REG,
+		QUEUE,
+		OTHER
+	} type_t;
+
+	Resource();
+	Resource(type_t t, string name = "", int size = 1);
+	virtual ~Resource();
+	inline type_t getType() const { return type; }
+	inline string getName() const { return name; }
+	inline int getSize() const { return size; }
+	inline int getID() const { return _id; }
+	virtual void print(io::Output& out = cout) const;
+
+	friend inline io::Output& operator<<(io::Output& out, const Resource *res)
+		{ res->print(out); return out; }
+
+private:
+	type_t type;
+	string name;
+	int size;
+	int _id;
+};
+
 // PipelineUnit class
 class PipelineUnit {
 	friend class Processor;
@@ -48,7 +80,8 @@ class PipelineUnit {
 		FIELD(width) &
 		FIELD(branch) &
 		FIELD(mem) &
-		FIELD(mem_stage));
+		FIELD(mem_stage) &
+		FIELD(color));
 
 public:
 	class Make {
@@ -60,11 +93,13 @@ public:
 		inline Make& width(int w) { _width =w; return *this; }
 		inline Make& do_branch(void) { branch = true; return *this; }
 		inline Make& access_mem(void) { mem = true; return *this; }
+		inline Make& color(const string& color) { _color = color; return *this; }
 	private:
 		string _name;
 		int _latency, _width;
 		bool branch, mem;
 		int mem_stage;
+		string _color;
 	};
 
 	PipelineUnit();
@@ -77,6 +112,7 @@ public:
 	inline bool isBranch() const { return branch; }
 	inline bool isMem() const { return mem; }
 	inline int memStage() const { return mem_stage; }
+	inline const string& getColor() const  { return color; }
 	inline int index() const { return _index; }
 
 protected:
@@ -87,6 +123,7 @@ protected:
 	bool mem;
 	int mem_stage;
 	int _index;
+	string color;
 };
 
 // FunctionalUnit class
@@ -106,6 +143,7 @@ public:
 		inline Make& do_branch(void) { PipelineUnit::Make::do_branch(); return *this; }
 		inline Make& access_mem(void) { PipelineUnit::Make::access_mem(); return *this; }
 		inline Make& is_pipelined(void) { _pipelined = true; return *this; }
+		inline Make& color(const string& color) { PipelineUnit::Make::color(color); return *this; }
 	private:
 		bool _pipelined;
 	};
@@ -114,7 +152,7 @@ public:
 	FunctionalUnit(const Make& maker);
 	FunctionalUnit(const FunctionalUnit *fu);
 	virtual ~FunctionalUnit(void);
-	inline bool isPipelined(void) const { return pipelined; };	
+	inline bool isPipelined(void) const { return pipelined; };
 
 private:
 	bool pipelined;
@@ -126,7 +164,7 @@ class Dispatch {
 	SERIALIZABLE(otawa::hard::Dispatch, FIELD(type) & FIELD(fu));
 
 public:
-	STRONG_TYPE(type_t, Inst::kind_t); 
+	STRONG_TYPE(type_t, Inst::kind_t);
 	Dispatch(type_t t, FunctionalUnit *f);
 	Dispatch(void);
 	virtual ~Dispatch(void);
@@ -166,6 +204,7 @@ public:
 		inline Make& add(FunctionalUnit& fu) { fus.add(&fu); return *this; }
 		inline Make& add(const FunctionalUnit::Make& m) { fus.add(new FunctionalUnit(m)); return *this; }
 		inline Make& dispatch(Dispatch::type_t t, FunctionalUnit *f) { dispatches.add(new Dispatch(t, f)); return *this; }
+		inline Make& color(const string& color) { PipelineUnit::Make::color(color); return *this; }
 	private:
 		type_t _type;
 		bool _ordered;
@@ -187,8 +226,8 @@ public:
 	const PipelineUnit *select(Inst::kind_t kind) const;
 
 	// deprecated
-	template <class T> inline T select(Inst *inst, const T table[]) const; 
-	template <class T> inline T select(Inst::kind_t kind, const T table[]) const; 
+	template <class T> inline T select(Inst *inst, const T table[]) const;
+	template <class T> inline T select(Inst::kind_t kind, const T table[]) const;
 
 private:
 	type_t type;
@@ -198,11 +237,11 @@ private:
 };
 
 // Queue class
-class Queue {
+class Queue: public Resource {
 	friend class Processor;
 	friend class QueueBuilder;
-	SERIALIZABLE(otawa::hard::Queue, FIELD(name) & FIELD(size) & FIELD(input)
-		& FIELD(output) & FIELD(intern));
+	SERIALIZABLE(otawa::hard::Queue,
+		BASE(Resource) & FIELD(input) & FIELD(output) & FIELD(intern));
 
 public:
 
@@ -224,19 +263,16 @@ public:
 		Vector<Stage *> _intern;
 	};
 
-	Queue(void);
+	Queue();
 	Queue(const Make& make);
-	virtual ~Queue(void);
-	inline elm::String getName(void) const { return name; }
-	inline int getSize(void) const { return size; }
-	inline Stage *getInput(void) const { return input; }
-	inline Stage *getOutput(void) const { return output; }
-	inline const AllocArray<Stage *>& getIntern(void) const { return intern; }
+	virtual ~Queue();
+	inline Stage *getInput() const { return input; }
+	inline Stage *getOutput() const { return output; }
+	inline const AllocArray<Stage *>& getIntern() const { return intern; }
 	inline int index() const { return _index; }
+	void print(io::Output& out = cout) const override;
 
 private:
-	elm::String name;
-	int size;
 	Stage *input, *output;
 	AllocArray<Stage *> intern;
 	int _index;
@@ -259,42 +295,62 @@ public:
 		WAIT
 	} kind_t;
 
-	inline Step(void): _kind(NONE) { }
-	inline Step(const PipelineUnit *unit): _kind(STAGE) { arg.unit = unit; }
-	inline Step(kind_t kind, const hard::Register *reg): _kind(kind) { ASSERT(kind == READ || kind == WRITE); arg.reg = reg; }
-	inline Step(kind_t kind, const Queue *queue): _kind(kind) { ASSERT(kind == USE || kind == RELEASE); arg.queue = queue; }
-	inline Step(kind_t kind): _kind(kind) { ASSERT(kind == BRANCH || kind == WAIT_MEM); }
-	inline Step(bool store, bool cached = true, int num = 0): _kind(ISSUE_MEM)
-		{ arg.mem.store = store; arg.mem.cached = cached; arg.mem.num = num; }
-	inline Step(kind_t kind, int delay): _kind(kind) { ASSERT(_kind == WAIT); arg.delay = delay; }
+	inline Step(): _kind(NONE) { }
+	inline Step(kind_t kind): _kind(kind) { }
 
 	inline kind_t kind(void) const { return _kind; }
-	inline const PipelineUnit *stage(void) const { ASSERT(_kind == STAGE); return arg.unit; }
-	inline const Register *reg(void) const { ASSERT(_kind == READ || _kind == WRITE); return arg.reg; }
-	inline const Queue *queue(void) const { ASSERT(_kind == USE || _kind == RELEASE); return arg.queue; }
-	inline bool isCached() const { ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.cached; }
-	inline bool isLoad() const { ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return !arg.mem.store; }
-	inline bool isStore() const { ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.store; }
-	inline int number() const { ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.num; }
-	inline int delay() const { ASSERT(_kind == WAIT || _kind == WAIT_MEM); return arg.delay; }
+	inline const PipelineUnit *stage(void) const
+		{ ASSERT(_kind == STAGE); return arg.unit; }
+	inline const Register *reg(void) const
+		{ ASSERT(_kind == READ || _kind == WRITE); return arg.reg; }
+	inline const Queue *queue(void) const {
+		ASSERT((_kind == USE || _kind == RELEASE)
+			&& arg.res->getType() == Resource::QUEUE);
+		return static_cast<const Queue *>(arg.res); }
+	inline const Resource *resource(void) const
+		{ ASSERT(_kind == USE || _kind == RELEASE); return arg.res; }
+	inline bool isCached() const
+		{ ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.cached; }
+	inline bool isLoad() const
+		{ ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return !arg.mem.store; }
+	inline bool isStore() const
+		{ ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.store; }
+	inline int number() const
+		{ ASSERT(_kind == ISSUE_MEM || _kind == WAIT_MEM); return arg.mem.num; }
+	inline int delay() const
+		{ ASSERT(_kind == WAIT || _kind == WAIT_MEM); return arg.delay; }
 
 	inline static Step stage(const Stage *stage) { return Step(STAGE, stage); }
 	inline static Step fu(const FunctionalUnit *fu) { return Step(STAGE, fu); }
 	inline static Step read(Register *r) { return Step(READ, r); }
 	inline static Step write(Register *r) { return Step(WRITE, r); }
-	inline static Step use(Queue *q) { return Step(USE, q); }
-	inline static Step release(Queue *q) { return Step(RELEASE, q); }
+	inline static Step use(const Resource *r)
+		{  Step s(USE); s.arg.res = r; return s; }
+	inline static Step release(const Resource *r)
+		{  Step s(RELEASE); s.arg.res = r; return s; }
 	inline static Step branch() { return Step(BRANCH); }
-	inline static Step issue_mem(bool store, bool cached = true, int num = 0) { return Step(store, cached, num); }
+	inline static Step issue_mem(bool store, bool cached = true, int num = 0)
+		{ return Step(store, cached, num); }
 	inline static Step wait_mem() { return Step(WAIT_MEM); }
 	inline static Step wait(int d) { return Step(WAIT, d); }
-	
+
+	// deprecated constructors
+	inline Step(const PipelineUnit *unit): _kind(STAGE) { arg.unit = unit; }
+	inline Step(kind_t kind, const hard::Register *reg): _kind(kind)
+		{ ASSERT(kind == READ || kind == WRITE); arg.reg = reg; }
+	inline Step(kind_t kind, const Resource *res): _kind(kind)
+		{ ASSERT(kind == USE || kind == RELEASE); arg.res = res; }
+	inline Step(bool store, bool cached = true, int num = 0): _kind(ISSUE_MEM)
+		{ arg.mem.store = store; arg.mem.cached = cached; arg.mem.num = num; }
+	inline Step(kind_t kind, int delay): _kind(kind)
+		{ ASSERT(_kind == WAIT); arg.delay = delay; }
+
 private:
 	kind_t _kind;
 	union {
 		const PipelineUnit *unit;
 		const Register *reg;
-		const Queue *queue;
+		const Resource *res;
 		struct {
 			bool store;
 			bool cached;
@@ -331,20 +387,22 @@ public:
 		inline Make& add(Stage *s) { stages.add(s); return *this; }
 		inline Make& add(Stage& s) { stages.add(&s); return *this; }
 		inline Make& add(Stage::Make& m) { stages.add(new Stage(m)); return *this; }
-		inline Make& add(Queue *q) { queues.add(q); return *this; }
-		inline Make& add(Queue& q) { queues.add(&q); return *this; }
-		inline Make& add(Queue::Make& m) { queues.add(new Queue(m)); return *this; }
+		inline Make& add(Queue *q) { resources.add(q); queues.add(q); return *this; }
+		inline Make& add(Queue& q) { resources.add(&q); queues.add(&q); return *this; }
+		inline Make& add(Resource *q) { resources.add(q); return *this; }
+		inline Make& add(Resource& q) { resources.add(&q); return *this; }
+		inline Make& add(Queue::Make& m) { resources.add(new Queue(m)); return *this; }
 	private:
 		string _arch, _model, _builder;
 		t::uint64 _frequency;
 		Vector<Stage *> stages;
 		Vector<Queue *> queues;
+		Vector<Resource *> resources;
 		hard::Platform *pf;
 	};
 
 	Processor();
 	Processor(const Make& m, cstring name = "");
-	Processor(const Processor& proc, cstring name = "");
 	virtual ~Processor();
 
 	inline elm::String getArch() const { return arch; };
@@ -352,11 +410,13 @@ public:
 	inline elm::String getBuilder() const { return builder; };
 	inline const Array<Stage *>& getStages(void) const { return stages; };
 	inline const Array<Queue *>& getQueues(void) const { return queues; };
+	inline const Array<Resource *>& getResources(void) const { return resources; };
 	inline t::uint64 getFrequency() const { return frequency; }
 
 	inline hard::Platform *platform() const { return _pf; }
 	inline int unitCount() const { return _unit_count; }
 	inline int queueCount() const { return queues.count(); }
+	inline int resourceCount() const { return resources.count(); }
 
 	static const Processor null;
 	static Processor *load(const elm::sys::Path& path);
@@ -373,6 +433,7 @@ protected:
 	inline Process *process(void) const { return _process; }
     // FIXME temporal fix for derived class to get correct component index
 	void init();
+	virtual void complete(Process& process);
 
 private:
 	string arch;
@@ -380,6 +441,7 @@ private:
 	string builder;
 	AllocArray<Stage *> stages;
 	AllocArray<Queue *> queues;
+	AllocArray<Resource *> resources;
 	t::uint64 frequency;
 	Process *_process;
 	hard::Platform *_pf;
@@ -411,6 +473,6 @@ ENUM(otawa::hard::Stage::type_t);
 namespace elm { namespace serial2 {
 	void __unserialize(Unserializer& s, otawa::hard::Dispatch::type_t& v);
 	void __serialize(Serializer& s, otawa::hard::Dispatch::type_t v);
-} } 
+} }
 
 #endif // OTAWA_HARD_PROCESSOR_H

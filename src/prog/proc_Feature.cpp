@@ -58,9 +58,43 @@ AbstractFeature::~AbstractFeature(void) {
 
 
 /**
+ * Evaluates the post-condition for this feature.
+ *
+ * The default implementation does nothing.
+ *
+ * @param ws	Workspace to check.
+ * @raise		PostCondException if the check fails.
+ */
+void AbstractFeature::checkPostCond(WorkSpace *ws) const {
+}
+
+
+/**
  * Null value for features.
  */
 AbstractFeature& AbstractFeature::null = _null;
+
+
+/**
+ * @class PostCondException
+ * Exception raised when a postcondition test fails.
+ */
+
+/**
+ * Build a postcondition exception.
+ * @param file	Source file where the error arises.
+ * @param line	Source line number where the error arises.
+ * @param msg	Message of the error.
+ */
+PostCondException::PostCondException(const char *file, int line, const string& msg):
+	Exception(_ << file << ':' << line << ": " << msg) {}
+
+/**
+ * Build a postcondition exception.
+ * @param msg	Message of the exception.
+ */
+PostCondException::PostCondException(const string& msg):
+	Exception(msg) {}
 
 
 /**
@@ -90,16 +124,6 @@ namespace p {
 
 
 /**
- * Build the feature.
- * @param name		Feature name.
- * @param maker		Maker to build the default processor.
- * @notice			This class is responsible for freeing the maker passed in parameter.
- */
-feature::feature(cstring name, AbstractMaker *maker): AbstractFeature(name), _maker(maker) {
-}
-
-
-/**
  */
 class RegistrationMaker: public AbstractMaker {
 public:
@@ -109,11 +133,31 @@ private:
 	p::declare& _reg;
 };
 
+
+/**
+ * Build the feature.
+ * @param name		Feature name.
+ * @param maker		Maker to build the default processor.
+ * @param pc		Function to call for post-condition check.
+ * @notice			This class is responsible for freeing the maker passed in parameter.
+ */
+feature::feature(cstring name, AbstractMaker *maker, postcond_t pc):
+	AbstractFeature(name),
+	_maker(maker),
+	_pc(pc)
+	{ }
+
+
 /**
  * Build a feature from processor registration.
  * @param name	Feature name.
+ * @param reg	Registration of the default processor.
+ * @param pc	Function to call for post-condition check.
  */
-feature::feature(cstring name, p::declare& reg): AbstractFeature(name), _maker(new RegistrationMaker(reg)) {
+feature::feature(cstring name, p::declare& reg, postcond_t pc):
+	AbstractFeature(name),
+	_maker(new RegistrationMaker(reg)),
+	_pc(pc) {
 }
 
 
@@ -136,6 +180,16 @@ void feature::process(WorkSpace *ws, const PropList& props) const {
 			<< "no processor for require feature: "
 			<< name());
 	ws->run(p, props, true);
+}
+
+
+///
+void feature::checkPostCond(WorkSpace *ws) const {
+	_pc(ws);
+}
+
+///
+void feature::yes(WorkSpace *ws) {
 }
 
 

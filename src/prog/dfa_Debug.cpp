@@ -70,13 +70,10 @@ Debug::Debug(WorkSpace *ws, sys::Path path): saver(path), in_state(false), faile
 			saver.put(_ << *cfg << " / " << *bb);
 			saver.addField("to");
 			saver.beginArray();
-			cerr << "DEBUG: " << *bb << io::endl;
 			if(bb->isExit())
 				for(auto call: bb->cfg()->callers()) {
 					ASSERT(call->outs());
-					cerr << "DEBUG: exit found!\n";
 					saver.put(id(call->cfg(), call->outs()->sink()));
-					cerr << "DEBUG: call from " << *call << io::endl;
 				}
 			else if(bb->isBasic())
 				for(Block::EdgeIter e = bb->outs(); e(); e++) {
@@ -127,9 +124,7 @@ void Debug::complete(void) {
 json::Saver& Debug::addState(Block *bb) {
 	if(in_state) {
 		complete();
-		cerr << "DEBUG: complete state!\n";
 	}
-	cerr << "DEBUG: add state!\n";
 	saver.beginObject();
 	saver.addField("at");
 	if(bb)

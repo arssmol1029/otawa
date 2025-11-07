@@ -21,7 +21,6 @@
 #ifndef OTAWA_PROC_H_
 #define OTAWA_PROC_H_
 
-#include <otawa/proc/AbstractFeature.h>
-#include <otawa/proc/Processor.h>
+#include <otawa/proc/features.h>
 
 #endif /* OTAWA_PROC_H_ */

@@ -17,10 +17,12 @@ int ipet_lex(void);
 int ipet_line = 1;
 %}
 
-%name-prefix "ipet_"
+//%name-prefix "ipet_"
+%define api.prefix {ipet_}
 %locations
 %defines
-%error-verbose
+//%error-verbose
+%define parse.error verbose
 %parse-param {otawa::ipet::ConstraintLoader *loader}
 
 %union {

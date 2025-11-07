@@ -41,6 +41,7 @@
 #include <otawa/flowfact/ContextualLoopBound.h>
 #include <otawa/flowfact/features.h>
 #include <otawa/otawa.h>
+#include <otawa/pcg/features.h>
 #include <otawa/proc/DynFeature.h>
 #include <otawa/proc/DynProcessor.h>
 #include <otawa/prop/DynIdentifier.h>
@@ -218,14 +219,16 @@ public:
 	virtual void endFunction(Output& out) = 0;
 	virtual void startLoop(Output& out, CFG *cfg, Inst *inst, bool contextual, Vector<SynthBlock*>& callContext) = 0;
 	virtual void endLoop(Output& out, bool contextual, Vector<SynthBlock*>& callContext) = 0;
+	virtual void printRecurse(Output& out, CFG *g) = 0;
 
 protected:
-	void printSourceLine(Output& out, Address address) {
+	bool printSourceLine(Output& out, Address address) {
 		if(!_debug)
-			return;
+			return false;
 		Option<Pair< cstring, int> > loc = _ws->process()->getSourceLine(address);
 		if(loc)
 			out << (*loc).fst << ":" << (*loc).snd;
+		return bool(loc);
 	}
 
 	void printIndent(Output& out, int n) {
@@ -250,11 +253,11 @@ class FFPrinter: public Printer {
 public:
 	FFPrinter(WorkSpace *ws, bool debug): Printer(ws, debug), indent(0) { }
 
-	virtual void printNoReturn(Output& out, string label) {
+	void printNoReturn(Output& out, string label) override {
 		out << "noreturn \"" << label << "\";\n";
 	}
 
-	virtual void printNoCall(Output& out, string label) {
+	void printNoCall(Output& out, string label) override {
 		out << "nocall \"" << label << "\";\n";
 	}
 
@@ -265,7 +268,7 @@ public:
 	 * @param inst	Instruction to get address of.
 	 * @param va	The vector pointer containing the target addresses
 	 */
-	virtual void printMultiBranch(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
+	void printMultiBranch(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) override {
 		out << "multibranch ";
 		addressOf(out, cfg, inst->address());
 
@@ -301,7 +304,7 @@ public:
 		out << io::endl;
 	}
 
-	virtual void printMultiCall(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
+	void printMultiCall(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) override {
 		out << "multicall ";
 		addressOf(out, cfg, inst->address());
 
@@ -337,33 +340,33 @@ public:
 		out << io::endl;
 	}
 
-	virtual void printIgnoreControl(Output& out, CFG *cfg, Inst *inst) {
+	void printIgnoreControl(Output& out, CFG *cfg, Inst *inst) override {
 		out << "ignorecontrol ";
 		addressOf(out, cfg, inst->address());
 		out << ";\t// " << nameOf(cfg) << " function\n";
 	}
 
-	virtual void startComment(Output& out) {
+	void startComment(Output& out) override {
 		out << "// ";
 	}
 
-	virtual void endComment(Output& out) {
+	void endComment(Output& out) override {
 		out << io::endl;
 	}
 
-	virtual void printHeader(Output& out) {
+	void printHeader(Output& out) override {
 	}
 
-	virtual void printFooter(Output& out) {
+	void printFooter(Output& out) override {
 		cout << "\n";
 	}
 
-	virtual void printCheckSum(Output& out, Path path, t::uint32 sum) {
+	void printCheckSum(Output& out, Path path, t::uint32 sum) override {
 		cout << "checksum \"" << path.namePart()
 			 << "\" 0x" << io::hex(sum) << ";\n";
 	}
 
-	virtual void startFunction(Output& out, CFG *cfg) {
+	void startFunction(Output& out, CFG *cfg) override {
 		indent = -1;
 		String label = cfg->label();
 		if(!label)
@@ -373,21 +376,18 @@ public:
 		out << ")\n";
 	}
 
-	virtual void endFunction(Output& out) {
+	void endFunction(Output& out) override {
 		out << io::endl;
 	}
 
-	virtual void startLoop(Output& out, CFG *cfg, Inst *inst, bool contextual, Vector<SynthBlock*>& callContext) {
+	void startLoop(Output& out, CFG *cfg, Inst *inst, bool contextual, Vector<SynthBlock*>& callContext)override  {
 		indent++;
 		printIndent(out, indent);
 		if(RECORDED(inst) || MAX_ITERATION(inst) != -1 || CONTEXTUAL_LOOP_BOUND(inst)) {
 			out << "// loop ";
 			addressOf(out, cfg, inst->address());
-			out << " (";
-			printSourceLine(out, inst->address());
-			out << ")\n";
 		}
-		else
+		else {
 			out << "loop ";
 			addressOf(out, cfg, inst->address());
 			out << " ? ";
@@ -409,13 +409,26 @@ public:
 			}
 
 
-			out << "; // 0x" << io::hex(inst->address().offset()) << " (";
-			printSourceLine(out, inst->address());
-			out << ")\n";
+			out << "; // 0x" << io::hex(inst->address().offset());
+		}
+		out << " (";
+		bool isFirst = ! printSourceLine(out, inst->address());
+		if(inst->isRepeat())
+			out << (isFirst ? "repeat instruction" : ", repeat instruction");
+		out << ")\n";
 	}
 
-	virtual void endLoop(Output& out, bool contextual, Vector<SynthBlock*>& callContext) {
+	void endLoop(Output& out, bool contextual, Vector<SynthBlock*>& callContext) override{
 		indent--;
+	}
+
+	void printRecurse(io::Output& out, CFG *g) override {
+		printIndent(out, indent);
+		out << "recurse ";
+		addressOf(out, g, g->address());
+		out << " ? ; // " << g->address() << " (";
+		printSourceLine(out, g->address());
+		out << ")\n";
 	}
 
 private:
@@ -430,7 +443,7 @@ private:
 			out << '"' << label << '"';
 			if(offset > 0)
 				out << " + 0x" << io::hex(offset);
-			else
+			else if(offset < 0)
 				out << " - 0x" << io::hex(-offset);
 		}
 	}
@@ -444,15 +457,15 @@ class FFXPrinter: public Printer {
 public:
 	FFXPrinter(WorkSpace *ws, bool debug): Printer(ws, debug), indent(0) { }
 
-	virtual void printNoReturn(Output& out, string label) {
+	void printNoReturn(Output& out, string label) override {
 		out << "\t<noreturn label=\"" << label << "\"/>\n";
 	}
 
-	virtual void printNoCall(Output& out, string label) {
+	void printNoCall(Output& out, string label) override {
 		out << "\t<nocall label=\"" << label << "\"/>\n";
 	}
 
-	virtual void printMulti(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
+	void printMulti(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
 		if(va)
 			for(Vector<Address>::Iter vai(*va); vai(); vai++) {
 				out << "\t\t<target ";
@@ -465,7 +478,7 @@ public:
 			} // end of for
 	}
 
-	virtual void printMultiBranch(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
+	void printMultiBranch(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) override {
 		out << "\t<!-- switch-like branch (" << inst->address() << ") in " << nameOf(cfg) << " -->\n";
 		out << "\t<multibranch ";
 		addressOf(out, cfg, inst->address());
@@ -474,7 +487,7 @@ public:
 		out << "\t</multibranch>\n";
 	}
 
-	virtual void printMultiCall(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) {
+	void printMultiCall(Output& out, CFG *cfg, Inst *inst, Vector<Address>* va) override {
 		out << "\t<!-- indirect call (" << inst->address() << ") in " << nameOf(cfg) << " -->\n";
 		out << "\t<multicall ";
 		addressOf(out, cfg, inst->address());
@@ -483,37 +496,37 @@ public:
 		out	<< "\t</multicall>\n";
 	}
 
-	virtual void printIgnoreControl(Output& out, CFG *cfg, Inst *inst) {
+	void printIgnoreControl(Output& out, CFG *cfg, Inst *inst) override {
 		out << "\t!<-- " << nameOf(cfg) << " function -->\n"
 			<< "\t<ignorecontrol ";
 		addressOf(out, cfg, inst->address() - cfg->address());
 		out << "/>\n";
 	}
 
-	virtual void startComment(Output& out) {
+	void startComment(Output& out) override {
 		out << "\t<!-- ";
 	}
 
-	virtual void endComment(Output& out) {
+	void endComment(Output& out) override {
 		out << "-->";
 	}
 
-	virtual void printHeader(Output& out) {
+	void printHeader(Output& out) override {
 		cout << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 				"<flowfacts\n"
 				"	xmlns:xi=\"http://www.w3.org/2001/XInclude\"\n"
 				"	xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">\n\n";
 	}
 
-	virtual void printFooter(Output& out) {
+	void printFooter(Output& out) override {
 		cout << "</flowfacts>\n";
 	}
 
-	virtual void printCheckSum(Output& out, Path path, t::uint32 sum) {
+	void printCheckSum(Output& out, Path path, t::uint32 sum) override {
 		// ignored in FFX
 	}
 
-	virtual void startFunction(Output& out, CFG *cfg) {
+	void startFunction(Output& out, CFG *cfg) override {
 		indent = 1;
 		out << "\t<function ";
 		string label = cfg->label();
@@ -526,26 +539,32 @@ public:
 		out << ") -->\n";
 	}
 
-	virtual void endFunction(Output& out) {
+	void endFunction(Output& out) override {
 		out << "\t</function>\n\n";
 	}
 
-	virtual void startLoop(Output& out, CFG *cfg, Inst *inst, bool contextual, Vector<SynthBlock*>& callContext) {
+	void startLoop(Output& out, CFG *cfg, Inst *inst, bool contextual, Vector<SynthBlock*>& callContext) override {
 		indent++;
 		printIndent(out, indent);
 		out << "<loop ";
 		addressOf(out, cfg, inst->address());
 		if(!(RECORDED(inst) || MAX_ITERATION(inst) != -1 || CONTEXTUAL_LOOP_BOUND(inst)))
 			out << " maxcount=\"NOCOMP\"";
+		if(RECURSE_HEAD(cfg) != nullptr)
+			out << " rec-bound=\"NOCOMP\"";
 		out << "> <!-- 0x" << inst->address() << " (";
 		printSourceLine(out, inst->address());
 		out << ") -->\n";
 	}
 
-	virtual void endLoop(Output& out, bool contextual, Vector<SynthBlock*>& callContext) {
+	void endLoop(Output& out, bool contextual, Vector<SynthBlock*>& callContext) override {
 		printIndent(out, indent);
 		out << "</loop>\n";
 		indent--;
+	}
+
+	void printRecurse(io::Output& out, CFG *g) override {
+		// performed in beginFunction().
 	}
 
 private:
@@ -571,6 +590,7 @@ private:
 // ControlOutput processor
 class ControlOutput: public CFGProcessor {
 public:
+	static p::declare reg;
 	ControlOutput(Printer&);
 protected:
 	void setup(WorkSpace *ws) override;
@@ -586,21 +606,22 @@ private:
 // FFOutput processor
 class FFOutput: public CFGProcessor {
 public:
+	static p::declare reg;
 	FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context);
 
 protected:
-	virtual void setup(WorkSpace *ws) {
+	void setup(WorkSpace *ws) override {
+		CFGProcessor::setup(ws);
 		has_debug = ws->isProvided(otawa::SOURCE_LINE_FEATURE);
 	}
 
-	virtual void processCFG(WorkSpace *ws, CFG *cfg);
+	void processCFG(WorkSpace *ws, CFG *cfg) override;
 private:
 	void scanFun(ContextTree *ctree);
 	void scanLoop(CFG *cfg, ContextTree *ctree, int indent, Vector<SynthBlock*>& callContext);
 	//void scanLoop(CFG *cfg, ContextTree *ctree, int indent);
 	bool checkLoop(ContextTree *ctree);
 	void scanTargets(CFG *cfg);
-
 
 	void printSourceLine(Output& out, WorkSpace *ws, Address address) {
 		if(!has_debug)
@@ -628,26 +649,27 @@ public:
 
 protected:
 
-	virtual void onCheckSum(const String& name, unsigned long sum) {
+	void onCheckSum(const string& name, t::uint32 sum) override {
 		FlowFactLoader::onCheckSum(name, sum);
 		check_summed = true;
 	}
 
-	virtual void onUnknownLoop(Address addr) { record(addr); }
-	virtual void onUnknownMultiBranch(Address control) { record(control); }
-	virtual void onIgnoreControl(Address address) {
+	void onUnknownLoop(Address addr) override { record(addr); }
+	void onUnknownRecurse(Address addr) override { record(addr); }
+	void onUnknownMultiBranch(Address control) override { record(control); }
+	void onIgnoreControl(Address address) override {
 		FlowFactLoader::onIgnoreControl(address);
 		record(address);
 	}
-	virtual void onMultiBranch(Address control, const Vector< Address > &target) {
+	void onMultiBranch(Address control, const Vector< Address > &target) override {
 		FlowFactLoader::onMultiBranch(control, target);
 		record(control);
 	}
-	virtual void onMultiCall(Address control, const Vector< Address > &target) {
+	void onMultiCall(Address control, const Vector< Address > &target) override {
 		FlowFactLoader::onMultiCall(control, target);
 		record(control);
 	}
-	virtual void onReturn(address_t addr) {
+	void onReturn(address_t addr) override {
 		FlowFactLoader::onReturn(addr);
 		record(addr);
 	}
@@ -665,16 +687,18 @@ private:
 };
 
 
-p::declare QuestFlowFactLoader::reg = p::init("QuestFlowFactLoader", Version(1, 0, 0))
-	.maker<FlowFactLoader>();
+p::declare QuestFlowFactLoader::reg =
+	p::init("QuestFlowFactLoader", Version(1, 1, 0))
+		.make<QuestFlowFactLoader>()
+		.extend<FlowFactLoader>();
 
 
 // Command class
 class Command: public Application {
 public:
-	Command(void);
+	Command();
 protected:
-	virtual void work(PropList &props);
+	void work(PropList &props) override;
 private:
 	struct GeneratedCFGType {
 		enum CFGType {
@@ -1259,7 +1283,7 @@ void Command::work(PropList &props) {
 /**
  * Build the command.
  */
-Command::Command(void):
+Command::Command():
 	otawa::Application(Make("mkff", Version(1, 1, 0))
 			.author("Hugues Cassé <casse@irit.fr>")
 			.description("Generate a flow fact file for an application.")
@@ -1287,11 +1311,15 @@ Command::Command(void):
 }
 
 
+///
+p::declare FFOutput::reg = p::init("FFOutput", Version(1, 0, 0))
+	.extend<CFGProcessor>()
+	.require(CONTEXT_TREE_BY_CFG_FEATURE);
+
 /**
  * Display the flow facts.
  */
-FFOutput::FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context): CFGProcessor("FFOutput", Version(1, 0, 0)), has_debug(false), _printer(printer), _removeDuplicatedTarget(removeDuplicatedTarget), contextual(context) {
-	require(CONTEXT_TREE_BY_CFG_FEATURE);
+FFOutput::FFOutput(Printer& printer, bool removeDuplicatedTarget, bool context): CFGProcessor(reg), has_debug(false), _printer(printer), _removeDuplicatedTarget(removeDuplicatedTarget), contextual(context) {
 }
 
 
@@ -1369,10 +1397,9 @@ void FFOutput::scanFun(ContextTree *ctree) {
 		// Display header
 		_printer.startFunction(out, ctree->cfg());
 
-		// Scan the loop
+		// scan the loop
 		Vector<SynthBlock*> callContext;
 		scanLoop(ctree->cfg(), ctree, 0, callContext);
-
 
 		// Displayer footer
 		_printer.endFunction(out);
@@ -1393,6 +1420,7 @@ void FFOutput::scanFun(ContextTree *ctree) {
 void FFOutput::scanLoop(CFG *cfg, ContextTree *ctree, int indent, Vector<SynthBlock*>& callContext) {
 	ASSERT(ctree);
 
+	// process sub-loops
 	for(ContextTree::ChildrenIterator child(ctree); child(); child++) {
 		ASSERT(child->kind() != ContextTree::FUNCTION);
 
@@ -1450,10 +1478,22 @@ void FFOutput::scanLoop(CFG *cfg, ContextTree *ctree, int indent, Vector<SynthBl
 			}
 		}
 	}
+
+	// process REPEAT instructions
+	for(ContextTree::BlockIterator b(ctree); b(); b++)
+		if(b->isBasic())
+			for(auto i: *b->toBasic())
+				if(i->isRepeat()) {
+					_printer.startLoop(out, cfg, i, contextual, callContext);
+					_printer.endLoop(out, contextual, callContext);
+				}
+
 }
 
 
 bool FFOutput::checkLoop(ContextTree *ctree) {
+
+	// look for a loop
 	for(ContextTree::ChildrenIterator child(ctree); child(); child++) {
 		ASSERT(child->kind() != ContextTree::FUNCTION);
 		if(child->kind() == ContextTree::LOOP) {
@@ -1463,6 +1503,14 @@ bool FFOutput::checkLoop(ContextTree *ctree) {
 				return true;
 		}
 	}
+
+	// look for a repeat instruction
+	for(auto b: *ctree->cfg())
+		if(b->isBasic())
+			for(auto i: *b->toBasic())
+				if(i->isRepeat())
+					return true;
+
 	return false;
 }
 
@@ -1477,13 +1525,16 @@ bool FFOutput::checkLoop(ContextTree *ctree) {
  * Constructor.
  */
 ControlOutput::ControlOutput(Printer& printer)
-: CFGProcessor("ControlOutput", Version(1, 1, 0)), one(false), _printer(printer) {
+: CFGProcessor(reg), one(false), _printer(printer) {
 }
 
+p::declare ControlOutput::reg = p::init("ControlOutput", Version(1, 2, 0))
+	.require(RECURSIVITY_ANALYSIS);
 
 /**
  */
 void ControlOutput::setup(WorkSpace *ws) {
+	CFGProcessor::setup(ws);
 	one = false;
 }
 
@@ -1493,18 +1544,29 @@ void ControlOutput::setup(WorkSpace *ws) {
 void ControlOutput::processCFG(WorkSpace *ws, CFG *cfg) {
 
 	// Look for labels
-	Inst *inst = ws->findInstAt(cfg->address());
+	auto inst = cfg->first();
 	if(!PRESERVED(inst)) {
+
+		// process label-linked proeprties
 		string label = cfg->label();
 		if(label) {
+
+			// add automatic noreturn
 			for(int i = 0; noreturn_labels[i]; i++)
 				if(label == noreturn_labels[i])
 					_printer.printNoReturn(out, label);
+
+			// add automatic nocall
 			for(int i = 0; nocall_labels[i]; i++)
 				if(label == nocall_labels[i])
 					_printer.printNoCall(out, label);
 		}
 	}
+
+	// look for recursivity
+	bool rec = RECURSE_HEAD(cfg) != nullptr;
+	if(rec && !RECORDED(cfg->first()) && RECURSE_BOUND(cfg->first()) < 0)
+		_printer.printRecurse(out, cfg);
 
 	// Look in BB
 	//for(CFG::BBIterator bb(cfg); bb; bb++)

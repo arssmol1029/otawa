@@ -403,6 +403,7 @@ Process::~Process(void) {
  * Find the instruction at the given address.
  * @param addr	Address to look at.
  * @return		Instruction at the given address or null if it cannot be found.
+ * @throw DecodingException		When decoding fails.
  */
 Inst *Process::findInstAt(address_t addr) {
 	for(FileIter file(this); file(); file++) {

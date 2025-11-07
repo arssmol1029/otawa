@@ -248,18 +248,31 @@ void ILPSystemDisplayer::displayCons(ilp::Constraint *cons, bool with_label) {
 			displayVar((*term).fst);
 			one = true;
 		}
+
+	// constant negative
+	if(cons->constant() < 0) {
+		if(!first)
+			cout << " + ";
+		cout << -cons->constant();
+	}
+
+	// no one: display a 0 at least
 	if(!one)
 		cout << "0";
+	one = false;
+	first = true;
 
 	// the comparator
 	cout << ' ' << symbols[cons->comparator() - ilp::Constraint::LT] << ' ';
-	if(cons->constant())
+
+	// constant positive
+	if(cons->constant() > 0) {
 		cout << cons->constant() << io::endl;
-	else
-		first = true;
+		first = false;
+		one = true;
+	}
 
 	// after the comparator
-	one = false;
 	for(ilp::Constraint::TermIterator term(cons); term(); term++)
 		if((*term).snd < 0) {
 			if(first)
@@ -271,6 +284,8 @@ void ILPSystemDisplayer::displayCons(ilp::Constraint *cons, bool with_label) {
 			displayVar((*term).fst);
 			one = true;
 		}
+
+	// no term: display a 0
 	if(!cons->constant() && !one)
 		cout << "0";
 

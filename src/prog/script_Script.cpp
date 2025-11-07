@@ -20,6 +20,7 @@
  */
 
 #include <elm/debug.h>
+#include <elm/io/ansi.h>
 #include <elm/sys/System.h>
 #include <elm/xom/Attribute.h>
 #include <elm/xom/Builder.h>
@@ -29,7 +30,9 @@
 #include <elm/xom/XIncluder.h>
 #include <elm/xom/XSLTransform.h>
 
+#include <otawa/hard/Processor.h>
 #include <otawa/hard/Platform.h>
+#include <otawa/hard/BHT.h>
 #include <otawa/otawa.h>
 #include <otawa/proc/DynFeature.h>
 #include <otawa/proc/ProcessorPlugin.h>
@@ -504,24 +507,47 @@ void Script::work(WorkSpace *ws) {
 	if(pf) {
 		if(logFor(LOG_DEPS))
 			log << "\tfound platform description.\n";
+
+		// configure pipeline
 		xom::Element *proc = pf->getFirstChildElement("processor");
 		if(proc) {
 			PROCESSOR_ELEMENT(props) = proc;
 			if(logFor(LOG_DEPS))
 				log << "\tprocessor configuration found.\n";
 		}
+		else {
+			auto proc = pf->getAttributeValue("processor");
+			if(proc) {
+				hard::PROCESSOR_ID(props) = *proc;
+				if(logFor(LOG_DEPS))
+					log << "\tprocessor configuration found at " << *proc << io::endl;
+			}
+		}
+
+		// configure caches
 		xom::Element *cache = pf->getFirstChildElement("cache-config");
 		if(cache) {
 			CACHE_CONFIG_ELEMENT(props) = cache;
 			if(logFor(LOG_DEPS))
 				log << "\tcache configuration found.\n";
 		}
+
+		// configure memory
 		xom::Element *mem = pf->getFirstChildElement("memory");
 		if(mem) {
 			MEMORY_ELEMENT(props) = mem;
 			if(logFor(LOG_DEPS))
 				log << "\tmemory configuration found.\n";
 		}
+
+		// configure BHT
+		xom::Element *bht = pf->getFirstChildElement("bht");
+		if(bht != nullptr) {
+			hard::BHT_ELEMENT(props) = bht;
+			if(logFor(LOG_DEPS))
+				log << "BHT configuration found.\n";
+		}
+
 	}
 	else if(logFor(LOG_DEPS))
 		log << "\tno platform description.\n";
@@ -553,7 +579,7 @@ void Script::work(WorkSpace *ws) {
 					Option<xom::String> name = step->getAttributeValue("processor");
 					if(name) {
 						if(logFor(LOG_DEPS))
-							log << "INFO: preparing to run " << *name << io::endl;
+							info(_ << " script is preparing to run " << *name);
 						PropList list = props;
 						makeConfig(step, list);
 						Processor *proc = ProcessorPlugin::getProcessor(*name);
@@ -564,14 +590,14 @@ void Script::work(WorkSpace *ws) {
 						ws->run(proc, list, true);
 						if(timed) {
 							sw.stop();
-							cerr << "INFO: time(" << *name << ") = "<< (sw.delay().micros() / 1000) << "ms\n";
+							info(_ << " time(" << *name << ") = "<< (sw.delay().micros() / 1000) << "ms");
 						}
 						break;
 					}
 					Option<xom::String> require = step->getAttributeValue("require");
 					if(require) {
 						if(logFor(LOG_DEPS))
-							log << "INFO: requiring " << *require << io::endl;
+							info(_ << " requiring " << *require);
 						PropList list = props;
 						makeConfig(step, list);
 						DynFeature feature(*require);

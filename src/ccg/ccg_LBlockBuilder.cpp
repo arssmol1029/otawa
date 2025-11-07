@@ -60,6 +60,7 @@ LBlockBuilder::LBlockBuilder(AbstractRegistration& r): BBProcessor(r), lbsets(0)
 /**
  */
 void LBlockBuilder::setup(WorkSpace *fw) {
+	BBProcessor::setup(fw);
 	ASSERT(fw);
 
 	// check the cache

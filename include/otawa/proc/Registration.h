@@ -85,7 +85,7 @@ public:
 
 	virtual Processor *make(void) const = 0;
 	bool provides(const AbstractFeature& feature);
-	bool requires(const AbstractFeature& feature);
+	bool isRequiring(const AbstractFeature& feature);
 	bool invalidates(const AbstractFeature& feature);
 	bool uses(const AbstractFeature& feature);
 	virtual bool isNull(void) const;

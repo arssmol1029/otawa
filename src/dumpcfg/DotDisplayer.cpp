@@ -31,9 +31,16 @@
 using namespace elm;
 using namespace otawa;
 
+///
+p::declare DotDisplayer::reg =
+	p::init("DotDisplayer", Version(2, 0, 0))
+	.extend<Displayer>()
+	.make<DotDisplayer>();
+
+
 /**
  */
-DotDisplayer::DotDisplayer(void): Displayer("DotDisplayer", Version(2, 0, 0)) {
+DotDisplayer::DotDisplayer(p::declare& r): Displayer(r) {
 }
 
 

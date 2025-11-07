@@ -23,12 +23,15 @@
 #include <elm/data/BiDiList.h>
 #include <elm/data/SortedList.h>
 #include <elm/options.h>
+#include <elm/sys/ProcessBuilder.h>
+#include <elm/sys/System.h>
 
 #include <otawa/app/CFGApplication.h>
 #include <otawa/manager.h>
 #include <otawa/cfg/CFGCollector.h>
 #include <otawa/proc/DynProcessor.h>
 #include <otawa/prog/features.h>
+#include <otawa/prog/File.h>
 #include "../../include/otawa/flowfact/FlowFactLoader.h"
 
 #include "SimpleDisplayer.h"
@@ -122,15 +125,17 @@ namespace opt = elm::option;
  * @li -v -- verbose information about the work.
  */
 
+///
+p::declare Displayer::reg = p::init("Displayer", Version(1, 1, 0));
 
 /**
  */
-Displayer::Displayer(cstring name, const Version version):
-	Processor(name, version),
+Displayer::Displayer(p::declare& r):
+	Processor(r),
 	display_assembly(false),
 	source_info(false),
 	display_all(false),
-	perform_view(nullptr),
+	perform_view(false),
 	display_sem(false),
 	display_kind(false),
 	display_regs(false),
@@ -178,18 +183,11 @@ void Displayer::configure(const PropList& props) {
 }
 
 
-// Displayers
-/*SimpleDisplayer simple_displayer;
-DisassemblerDisplayer disassembler_displayer;
-DotDisplayer dot_displayer;
-MultipleDotDisplayer mult_displayer;*/
-
-
 // DumpCFG class
 class DumpCFG: public CFGApplication {
 public:
 
-	DumpCFG(void);
+	DumpCFG();
 
 	// options
 	opt::Switch	remove_eabi,
@@ -207,36 +205,34 @@ public:
 				display_target,
 				display_bytes;
 	opt::Value<string> out;
+	opt::Switch obviews;
 
 	Displayer *displayer;
 
 protected:
+
 	void processTask(const CFGCollection& coll, PropList &props) override {
 		dump(props);
 	}
-	void prepare(PropList &props) override;
+
+	///
+	void prepare(PropList &props) override {
+		if(simple)
+			displayer = new SimpleDisplayer();
+		else if(disassemble)
+			displayer = new DisassemblerDisplayer();
+		else if(dot)
+			displayer = new DotDisplayer();
+		else if(mult)
+			displayer = new MultipleDotDisplayer();
+		else
+			displayer = new SimpleDisplayer();
+	}
 
 private:
-	void dump(CFG *cfg, PropList& props);
 	void dump(PropList& props);
 
 };
-
-
-/**
- */
-void DumpCFG::prepare(PropList &props) {
-	if(simple)
-		displayer = new SimpleDisplayer();
-	else if(disassemble)
-		displayer = new DisassemblerDisplayer();
-	else if(dot)
-		displayer = new DotDisplayer();
-	else if(mult)
-		displayer = new MultipleDotDisplayer();
-	else
-		displayer = new SimpleDisplayer();
-}
 
 
 /**
@@ -267,6 +263,7 @@ DumpCFG::DumpCFG(void):
 	display_target	(make_switch()			.cmd("--display-target")		.help("display branch instruction targets")),
 	display_bytes	(make_switch()			.cmd("--display-bytes")			.help("display instruction bytes")),
 	out				(make_value<string>()	.cmd("-o").cmd("--output")		.description("select the output file or directory (-M option)")),
+	obviews			(make_switch()			.cmd("-O").cmd("--obviews")		.help("use obviews.py to display the generated CFG")),
 
 	displayer(nullptr)
 {
@@ -289,9 +286,26 @@ void DumpCFG::dump(PropList& props) {
 	}
 
 	// view used
-	else if(view)
+	else if(view) {
+		workspace()->require(LOOP_INFO_FEATURE, props);
 		workspace()->require(CFG_DUMP_FEATURE, props);
-	
+		workspace()->require(view::DUMP_FEATURE);
+		if(obviews) {
+			auto path = otawa::Manager::prefixPath();
+			path = path / "bin" / "obviews.py";
+			if(!path.exists()) {
+				cerr << "ERROR: no obviews.py availabled!" << io::endl;
+				return;
+			}
+			sys::ProcessBuilder builder("python3");
+			builder.addArgument(path);
+			builder.addArgument(workspace()->process()->program()->name());
+			builder.addArgument(entry());
+			auto proc = builder.run();
+			proc->wait();
+		}
+	}
+
 	// Dump the CFG
 	else {
 
@@ -302,8 +316,6 @@ void DumpCFG::dump(PropList& props) {
 			Displayer::SOURCE(props) = source;
 		if(cfg_virtualize)
 			Displayer::ALL(props) = true;
-		/*if(view)
-			Displayer::VIEW(props) = view;*/
 		if(out)
 			Displayer::OUT(props) = out;
 		displayer->display_sem = display_sem;
@@ -322,10 +334,5 @@ void DumpCFG::dump(PropList& props) {
  * @param argv		Argument list.
  * @return		0 for success, >0 for error.
  */
-/*int main(int argc, char **argv) {
-	DumpCFG dump;
-	return dump.run(argc, argv);
-}*/
-//ELM_RUN(DumpCFG);
 OTAWA_RUN(DumpCFG);
 

@@ -22,7 +22,7 @@
 #include <otawa/proc/BBProcessor.h>
 #include <otawa/cfg/features.h>
 #include <otawa/ipet/features.h>
-#include "../../include/otawa/flowfact/FlowFactLoader.h"
+#include <otawa/flowfact/FlowFactLoader.h>
 
 namespace otawa {
 

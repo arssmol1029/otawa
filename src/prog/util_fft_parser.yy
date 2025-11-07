@@ -1,5 +1,4 @@
 /*
- *	$Id$
  *	F4 parser
  *
  *	This file is part of OTAWA
@@ -47,10 +46,12 @@ otawa::Address checked_add(otawa::Address a, elm::t::int32 off) {
 }
 %}
 
-%name-prefix "util_fft_"
+//%name-prefix "util_fft_"
+%define api.prefix {util_fft_}
 %locations
 %defines
-%error-verbose
+//%error-verbose
+%define parse.error verbose
 %parse-param {otawa::FlowFactLoader *loader}
 
 %union {
@@ -89,6 +90,7 @@ otawa::Address checked_add(otawa::Address a, elm::t::int32 off) {
 %token KW_NOCALL
 %token KW_NOINLINE
 %token KW_PRESERVE
+%token KW_RECURSE
 %token KW_REG
 %token KW_SEQ
 %token KW_TO
@@ -125,6 +127,10 @@ command:
 		}
 |	LOOP full_address '?' opt_in ';'
 		{ loader->onUnknownLoop(*$2); delete $2; path.clear(); }
+|	KW_RECURSE full_address INTEGER opt_in ';'
+		{ loader->onRecurse(*$2, $3, path); delete $2; path.clear(); }
+|	KW_RECURSE full_address '?' opt_in ';'
+		{ loader->onUnknownRecurse(*$2); delete $2; path.clear(); }
 |	CHECKSUM STRING INTEGER ';'
 		{
 			//cout << "checksum = " << io::hex($2) << io::endl;
@@ -210,7 +216,7 @@ count:
 			if(loop_min >= 0)
 				loader->onError(elm::_ << "several 'min' specifications");
 			else
-				loop_min = $2;			
+				loop_min = $2;
 		}
 ;
 
@@ -268,7 +274,7 @@ step:	full_address
 |		'@' full_address
 			{ path.push(otawa::ContextualStep::CALL, *$2); delete $2; }
 |		STRING '@' full_address
-			{ path.push(otawa::ContextualStep::CALL, *$3); delete $3; }			
+			{ path.push(otawa::ContextualStep::CALL, *$3); delete $3; }
 ;
 
 path:

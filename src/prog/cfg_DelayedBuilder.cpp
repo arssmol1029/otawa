@@ -101,7 +101,7 @@ p::feature DELAYED_CFG_FEATURE("otawa::DELAYED_CFG_FEATURE", new Maker<DelayedBu
  *
  * @ingroup cfg
  */
-Identifier<bool> DELAYED_INST("otawa::DELAYED_INST", false);
+p::id<bool> DELAYED_INST("otawa::DELAYED_INST", false);
 
 
 /**
@@ -115,7 +115,7 @@ Identifier<bool> DELAYED_INST("otawa::DELAYED_INST", false);
  *
  * @ingroup cfg
  */
-Identifier<bool> DELAYED_NOP("otawa::DELAYED_NOP", false);
+p::id<bool> DELAYED_NOP("otawa::DELAYED_NOP", false);
 
 
 /**

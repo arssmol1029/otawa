@@ -23,6 +23,7 @@
 
 #include <elm/data/FragTable.h>
 #include <otawa/cfg/CFG.h>
+#include <otawa/pcg/features.h>
 #include <otawa/proc/Feature.h>
 #include <otawa/prop/ContextualProperty.h>
 #include <otawa/util/Bag.h>
@@ -40,7 +41,7 @@ typedef elm::Tree<SESERegion*> PSTree;
 namespace graph { class Edge; }
 
 // CFGCollection Class
-class CFGCollection {
+class CFGCollection: public PropList {
 public:
 	static const CFGCollection *get(WorkSpace *ws);
 	inline int count(void) const { return cfgs.length(); }
@@ -120,30 +121,30 @@ extern p::feature REDUCED_LOOPS_FEATURE;
 // UNROLLED_LOOPS_FEATURE
 extern p::id<bool> UNROLL_THIS;
 extern p::feature UNROLLED_LOOPS_FEATURE;
-extern Identifier<Block*> UNROLLED_FROM;
+extern p::id<Block*> UNROLLED_FROM;
 
 // VIRTUALIZED_CFG_FEATURE
-extern Identifier<bool> VIRTUAL_DEFAULT;
-extern Identifier<bool> NO_INLINE;
-extern Identifier<bool> INLINING_POLICY;
+extern p::id<bool> VIRTUAL_DEFAULT;
+extern p::id<bool> NO_INLINE;
+extern p::id<bool> INLINING_POLICY;
 extern p::feature VIRTUALIZED_CFG_FEATURE;
 
 // CFG_CHECKSUM_FEATURE
 extern p::feature CFG_CHECKSUM_FEATURE;
-extern Identifier<unsigned long > CHECKSUM;
+extern p::id<unsigned long > CHECKSUM;
 
 // CHECKED_CFG_FEATURE
 extern p::feature CHECKED_CFG_FEATURE;
 
 // DELAYED_CFG_FEATURE
 extern p::feature DELAYED_CFG_FEATURE;
-extern Identifier<bool> DELAYED_INST;
-extern Identifier<bool> DELAYED_NOP;
+extern p::id<bool> DELAYED_INST;
+extern p::id<bool> DELAYED_NOP;
 
 // LOOP_HEADERS_FEATURE
 extern p::feature LOOP_HEADERS_FEATURE;
-extern Identifier<bool> LOOP_HEADER;
-extern Identifier<bool> BACK_EDGE;
+extern p::id<bool> LOOP_HEADER;
+extern p::id<bool> BACK_EDGE;
 
 // LOOP_INFO_FEATURE
 extern p::id<Block*> ENCLOSING_LOOP_HEADER;
@@ -152,6 +153,7 @@ extern p::id<Block *> LOOP_EXIT;
 extern p::id<Block*>& LOOP_EXIT_EDGE;
 extern p::id<elm::Vector<Edge*> *> EXIT_LIST;
 extern p::feature LOOP_INFO_FEATURE;
+
 class LoopIter: public PreIterator<LoopIter, Block *> {
 public:
 	inline LoopIter(void): h(0) { }
@@ -162,6 +164,43 @@ public:
 private:
 	Block *h;
 };
+
+inline Block *containerLoop(Block *v) {
+    if(LOOP_HEADER(v))
+        return v;
+    else
+        return ENCLOSING_LOOP_HEADER(v);
+}
+
+inline Block *parentLoop(Block *h) {
+    return ENCLOSING_LOOP_HEADER(h);
+}
+
+class LoopExitIter: public PreIterator<LoopExitIter, Block *> {
+public:
+    inline LoopExitIter(Edge *e):
+    loop(containerLoop(e->source())),
+    target(parentLoop(e->sink()))
+    { ASSERT(LOOP_EXIT(e)); }
+
+    inline bool ended() const { return loop == target; }
+    inline Block *item() const { return loop; }
+    inline void next() { loop = parentLoop(loop); }
+
+    inline bool operator==(const LoopExitIter& i)
+    { return loop == i.loop && target == i.target; }
+    inline bool operator!=(const LoopExitIter& i)
+    { return !operator==(i); }
+
+    static LoopExitIter end(Edge *e)
+    { LoopExitIter i(e); i.loop = i.target; return i;}
+private:
+    Block *loop, *target;
+};
+
+inline Range<LoopExitIter> exitedLoops(Edge *e)
+    { return Range<LoopExitIter>(LoopExitIter(e), LoopExitIter::end(e)); }
+
 
 // CONDITIONAL_RESTRUCTURED_FEATURE
 extern p::feature CONDITIONAL_RESTRUCTURED_FEATURE;

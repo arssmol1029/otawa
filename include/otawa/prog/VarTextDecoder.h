@@ -32,8 +32,9 @@ class Inst;
 // VarTextDecoder class
 class VarTextDecoder: public Processor {
 public:
+	static p::declare reg;
 	static VarTextDecoder _;
-	VarTextDecoder(void);
+	VarTextDecoder(p::declare& r = reg);
 
 protected:
 	virtual void processWorkSpace(WorkSpace *fw);

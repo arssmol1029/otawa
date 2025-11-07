@@ -63,7 +63,8 @@ LoopManager::~LoopManager() {
  */
 
 /**
- * Get the loop containing the given block.
+ * Get the loop containing the given block. If b is a loop header, returns
+ * the loop headed by b itself. Otherwise returns the deepest loop containing b.
  * @param b		Block to get the loop for.
  */
 Loop *Loop::of(Block *b) {
@@ -210,6 +211,13 @@ bool Loop::includes(Loop *il) const {
 }
 
 /**
+ * @fn bool Loop::contains(Block *b) const;
+ * Test if block b is contained in the current loop.
+ * @param b		Block to test for.
+ * @return		True if b is in this loop, false, else.
+ */
+
+/**
  * @fn bool Loop::equals(Loop *l) const;
  * Test if the current loop is equal to the given loop.
  * Notice it's just enough to compare pointer to check equality.
@@ -276,7 +284,7 @@ void Loop::BlockIter::next(void) {
 
 /**
  */
-io::Output& operator<<(io::Output& out, const Loop *l) {
+io::Output& operator<<(io::Output& out, Loop *l) {
 	if(!l->header())
 		out << "top";
 	else
@@ -440,5 +448,37 @@ p::declare ExtendedLoopBuilder::reg = p::init("otawa::ExtendedLoopBuilder", Vers
  *
  */
 p::interfaced_feature<LoopManager *> EXTENDED_LOOP_FEATURE("otawa::EXTENDED_LOOP_FEATURE", p::make<ExtendedLoopBuilder>());
+
+
+/**
+ * @fn Block *containerLoop(Block *v);
+ * Get the header of the lopp containing v.
+ * @param v		Block for which the loop is looked.
+ * @return		Header of the loop containing v.
+ * @ingroup cfg
+ */
+
+/**
+ * Get the parent loop of loop headed by h.
+ * @param h		Concerned loop.
+ * @return		Parent loop.
+ * @ingroup cfg
+ */
+
+/**
+ * @class LoopExitIter
+ * As a loop exit edge can exit several loop, the iterator allows to list loops
+ * exited by an edge. The constructor takes as parameter the exit edge.
+ *
+ * @ingroup cfg
+ * @see exitedLoops()
+ */
+
+/**
+ * @fn Range<LoopExitIter> exitedLoops(Edge *e);
+ * Return a range to iterate on the exited loop by edge e.
+ * @param e		Loop exit edge to list loops for.
+ * @return		Range to iterate on loops.
+ */
 
 }	// otawa

@@ -27,10 +27,6 @@
 #include <otawa/ipet/FlowFactLoader.h>
 #include <otawa/ipet/features.h>
 #include <otawa/ipet/WCETComputation.h>
-#include <otawa/cache/cat2/CAT2ConstraintBuilder.h>
-#include <otawa/cache/cat2/CAT2Builder.h>
-#include <otawa/cache/cat2/CAT2NCBuilder.h>
-#include <otawa/cache/cat2/LinkedBlocksDetector.h>
 #include <otawa/ipet/WCETCountRecorder.h>
 
 #endif /* OTAWA_IPET_H */

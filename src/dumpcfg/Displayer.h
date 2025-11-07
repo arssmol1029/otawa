@@ -21,9 +21,11 @@ public:
 	static Identifier<bool> ALL;
 	static Identifier<string> OUT;
 	static Identifier<bool> VIEW;
-	Displayer(cstring name, const Version version);
+
+	static p::declare reg;
+	Displayer(p::declare& r = reg);
 protected:
-	virtual void configure(const PropList& props);
+	void configure(const PropList& props) override;
 	bool display_assembly;
 	bool source_info;
 	bool display_all;

@@ -4,7 +4,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2005-07, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -16,7 +16,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 #ifndef OTAWA_IPET_BASIC_CONSTRAINTS_BUILDER_H
@@ -28,7 +28,7 @@
 #include <otawa/ilp/Constraint.h>
 namespace otawa {
 
-// External classes	
+// External classes
 class BasicBlock;
 namespace ilp {
 	class System;
@@ -40,13 +40,14 @@ namespace ipet {
 // BasicConstraintsBuilder class
 class BasicConstraintsBuilder: public BBProcessor {
 public:
-	BasicConstraintsBuilder(void);
+	static p::declare reg;
+	BasicConstraintsBuilder(p::declare& r = reg);
 
 protected:
 	virtual void processCFG(WorkSpace *ws, CFG *cfg);
 	virtual void processBB(WorkSpace *ws, CFG *cfg, Block *bb);
 	virtual void configure(const PropList &props);
-	
+
 private:
 	bool _explicit;
 	//void addEntryConstraint(ilp::System *system, CFG *caller, Block *bb, CFG *callee, ilp::Var *var);

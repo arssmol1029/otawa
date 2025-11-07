@@ -22,6 +22,7 @@
 #include <elm/data/ListQueue.h>
 #include <otawa/ai/CFGAnalyzer.h>
 #include <otawa/ai/RankedQueue.h>
+#include <elm/io/ansi.h>
 
 namespace otawa { namespace ai {
 
@@ -37,7 +38,7 @@ public:
 		}
 		return size;
 	}
-	
+
 	int flush(void) override {
 		if(buf.length() != 0) {
 			auto x = buf.toCString();
@@ -52,7 +53,7 @@ private:
 	StringBuffer buf;
 };
 
-	
+
 /**
  * @class State
  * This class is the opaque representation of a state in the abstract
@@ -235,37 +236,54 @@ void Domain::printTrace(State *s, io::StructuredOutput& out) {
  * @class CFGAnalyzer
  * This class implements an abstract interpretation applied to the
  * representation of the program as a set of CFG.
- * 
+ *
  * This analyzer works on a CFG G = <V, E, a> and computes the state s[v] for
  * each block of G:
  * * s[a] = s_init
  * * foreach v in V \ { a }, s[v] = U(v, J_{w->v in E} U(w->v, s[w]))
- * 
+ *
  * The following functions are provided by the domain:
  * * s_init -- initial value of the state before analysis,
  * * J(s1,s2) -- joins two abstract states s1 and s2,
  * * U(w->v, s) -- update the given state with the execution of edge w->v in E,
  * * U(v, s) -- update the given state with the execution of block v.
- * 
+ *
  * Therefore, the analyzer provides the following results:
  * * s^before_v  = J_{w->v in E} s[w]
  * * s^after_v = s[v]
  * * s^before_w->v = s[w]
  * * s^after_w->v = U(w->v, s[w])
- * 
+ *
  * @ingroup ai
  */
 
 /**
  * Build the analyzer.
- * @param workspace		Current workspace.
+ * @param monitor		Monitor.
  * @param domain		Current domain.
  * @param entry			Entry state.
  */
 CFGAnalyzer::CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry):
+	CFGAnalyzer(*otawa::COLLECTED_CFG_FEATURE.get(monitor.workspace()),
+		domain, monitor, entry) {}
+
+
+/**
+ * Build a CFG analysis from the given CFG collection.
+ * @param coll		CFG collection to work with.
+ * @param domain	AI domain.
+ * @param monitor	Monitor for display (default to Monitor::null).
+ * @param entry		Entry state.
+ */
+CFGAnalyzer::CFGAnalyzer(
+	const CFGCollection& coll,
+	Domain& domain,
+	Monitor& monitor,
+	State *entry
+):
 	AbstractInterpreter(domain),
 	mon(monitor),
-	cfgs(nullptr),
+	cfgs(&coll),
 	is(dom.bot()),
 	es(dom.bot()),
 	s0(entry == nullptr ? dom.entry() : entry),
@@ -273,7 +291,9 @@ CFGAnalyzer::CFGAnalyzer(Monitor& monitor, Domain& domain, State *entry):
 	verbose_inst(false),
 	trace(nullptr)
 {
+	ASSERTP(cfgs != nullptr, "otawa::COLLECTED_CFG_FEATURE must be required first!");
 }
+
 
 ///
 CFGAnalyzer::~CFGAnalyzer() {
@@ -292,6 +312,27 @@ void CFGAnalyzer::setTrace(io::StructuredOutput& t) {
 
 
 /**
+ * Visit all used state in the analyzer.
+ *  @param visitor	Visitor to call visit on each state.
+ */
+void CFGAnalyzer::visit(Visitor& visitor) {
+	visitor.visit(s0);
+	visitor.visit(bot);
+	visitor.visit(top);
+	if(is != nullptr)
+		visitor.visit(is);
+	if(es != nullptr)
+		visitor.visit(es);
+	for(auto s: states)
+		if(s != nullptr)
+			visitor.visit(s);
+	for(auto s: in_use)
+		if(s != nullptr)
+			visitor.visit(s);
+}
+
+
+/**
  * Perform the analysis.
  */
 void CFGAnalyzer::process() {
@@ -301,8 +342,6 @@ void CFGAnalyzer::process() {
 		verbose_inst = true;
 
 	// initialize
-	cfgs = otawa::COLLECTED_CFG_FEATURE.get(mon.workspace());
-	ASSERTP(cfgs, "otawa::COLLECTED_CFG_FEATURE must be required first!");
 	if(trace != nullptr)
 		beginTrace();
 	State **buf = new State *[cfgs->countBlocks()];
@@ -316,13 +355,13 @@ void CFGAnalyzer::process() {
 		states[i] = bot;
 
 	// prepare the queue
-	//ListQueue<Block *> todo;
 	Queue todo(cfgs);
 	todo.put(cfgs->entry()->entry());
 	while(todo) {
 		auto v = todo.get();
 		if(verbose) {
-			mon.log << "\tprocessing " << v << " (" << v->cfg()->label() << ")\n";
+			mon.log << io::BOLD << io::CYAN << "\tprocessing " << v
+					<< " (" << v->cfg()->label() << ")\n" << io::PLAIN;
 			if(verbose_inst)
 				dom.printCode(v, mon.log);
 		}
@@ -330,10 +369,16 @@ void CFGAnalyzer::process() {
 		// synthetic block
 		if(v->isSynth()) {
 			auto c = v->toSynth();
-			if(c->callee() == nullptr)
+			if(c->callee() == nullptr) {
+				if(verbose)
+					mon.log << io::ITALIC << "\t\tcall to unknown reverting to T\n" << io::PLAIN;
 				is = top;
+			}
 			else {
 				todo.put(c->callee()->entry());
+				if(verbose)
+					mon.log << io::BLUE << io::BOLD << "\t\tputting " << c->callee()->entry()
+						<< " (" << c->callee()->label() << ')' << io::PLAIN << io::endl;
 				continue;
 			}
 		}
@@ -346,7 +391,19 @@ void CFGAnalyzer::process() {
 				is = bot;
 				for(auto c: v->cfg()->callers())
 					for(auto e: c->inEdges()) {
+						if(verbose) {
+							mon.log << io::BOLD << io::RED << "\t\tbefore " << e << ": " << io::PLAIN;
+							dom.print(states[e->source()->id()], mon.log);
+							mon.log << io::endl;
+							if(verbose_inst)
+								dom.printCode(e, mon.log);
+						}
 						es = dom.update(e, states[e->source()->id()]);	// let the domain to account for calls
+						if(verbose) {
+							mon.log << io::BOLD << io::GREEN << "\t\tafter " << e << ": " << io::PLAIN;
+							dom.print(es, mon.log);
+							mon.log << io::endl;
+						}
 						is = dom.join(is, es, e);
 					}
 			}
@@ -357,7 +414,7 @@ void CFGAnalyzer::process() {
 			is = bot;
 			for(auto e: v->inEdges()) {
 				if(verbose) {
-					mon.log << "\t\tbefore " << e << ": ";
+					mon.log << io::BOLD << io::RED <<  "\t\tbefore " << e << ": " << io::PLAIN;
 					dom.print(states[e->source()->id()], mon.log);
 					mon.log << io::endl;
 					if(verbose_inst)
@@ -365,14 +422,14 @@ void CFGAnalyzer::process() {
 				}
 				es = dom.update(e, states[e->source()->id()]);
 				if(verbose) {
-					mon.log << "\t\tafter " << e << ": ";
+					mon.log << io::BOLD << io::PLAIN << "\t\tafter " << e << ": " << io::PLAIN;
 					dom.print(es, mon.log);
 					mon.log << io::endl;
 				}
 				is = dom.join(is, es, e);
 			}
 			if(verbose) {
-				mon.log << "\t\tbefore " << v << ": ";
+				mon.log << io::RED << io::BOLD << "\t\tbefore " << v << ": " << io::PLAIN;
 				dom.print(is, mon.log);
 				mon.log << io::endl;
 			}
@@ -386,7 +443,7 @@ void CFGAnalyzer::process() {
 
 		// record the new value
 		if(verbose) {
-			mon.log << "\t\tafter " << v << ": ";
+			mon.log << io::RED << io::BOLD << "\t\tafter " << v << ": " << io::PLAIN;
 			dom.print(is, mon.log);
 			mon.log << io::endl;
 		}
@@ -400,18 +457,18 @@ void CFGAnalyzer::process() {
 					for(auto e: c->outEdges()) {
 						todo.put(e->sink());
 						if(verbose)
-							mon.log << "\t\tput " << e->sink() << io::endl;
+							mon.log << io::BOLD << io::BLUE << "\t\tput " << e->sink() << io::PLAIN << io::endl;
 					}
 				}
 			else
 				for(auto e: v->outEdges()) {
 					todo.put(e->sink());
 					if(verbose)
-						mon.log << "\t\tput " << e->sink() << io::endl;
+						mon.log << io::BOLD << io::BLUE << "\t\tput " << e->sink() << io::PLAIN << io::endl;
 				}
 		}
 	}
-	
+
 	if(trace != nullptr) {
 		endTrace();
 		trace = nullptr;
@@ -427,7 +484,7 @@ void CFGAnalyzer::beginTrace() {
 	Restructurer res(*trace);
 	io::Output out(res);
 	trace->beginMap();
-	
+
 	// output CFGs
 	trace->key("program");
 	trace->beginList();
@@ -435,7 +492,7 @@ void CFGAnalyzer::beginTrace() {
 		trace->beginMap();
 		trace->key("label"); trace->write(g->name());
 		trace->key("id"); trace->write(g->index());
-		
+
 		// output blocks
 		trace->key("blocks");
 		trace->beginList();
@@ -455,7 +512,7 @@ void CFGAnalyzer::beginTrace() {
 			trace->endMap();
 		}
 		trace->endList();
-		
+
 		// output edges
 		trace->key("edges");
 		trace->beginList();
@@ -471,7 +528,7 @@ void CFGAnalyzer::beginTrace() {
 		trace->endMap();
 	}
 	trace->endList();
-	
+
 	// start outputting the analysis
 	trace->key("analysis");
 	trace->beginList();
@@ -543,5 +600,21 @@ State *CFGAnalyzer::before(Block *b) {
 	in_use.add(is);
 	return is;
 }
+
+
+/**
+ * @class Visitor
+ * tool class to vist all alive states in the analysis.
+ * @ingroup ai
+ */
+
+///
+Visitor::~Visitor() {}
+
+/**
+ * @fn void Visitor::visit(ai::State *state);
+ * Called for each state.
+ * @param state		State to process.
+ */
 
 } }	// otawa::ai

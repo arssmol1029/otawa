@@ -51,8 +51,8 @@ LabelInfo::~LabelInfo() {}
  * @return		Address of the label or a null address.
  */
 
-	
-///	
+
+///
 class LabelSetter: public Processor, public LabelInfo {
 public:
 	static p::declare reg;
@@ -64,7 +64,7 @@ public:
 		else
 			return nullptr;
 	}
-	
+
 	string labelFor(Inst *inst) override {
 		string l= FUNCTION_LABEL(inst);
 		if(l)
@@ -84,7 +84,7 @@ public:
 
 protected:
 
-	virtual void processWorkSpace(WorkSpace *ws) {
+	void processWorkSpace(WorkSpace *ws) override {
 		for(Process::FileIter file(ws->process()); file(); file++)
 			for(File::SymIter sym(*file); sym(); sym++)
 				switch(sym->kind()) {
@@ -97,10 +97,18 @@ protected:
 					}
 					break;
 				case Symbol::LABEL: {
-						Inst *i = ws->process()->findInstAt(sym->address());
-						if(i) {
-							LABEL(i) = sym->name();
-							SYMBOL(i).add(*sym);
+						auto seg = ws->process()->findSegmentAt(sym->address());
+						if(seg != nullptr && seg->isExecutable()) {
+							try {
+								Inst *i = ws->process()->findInstAt(sym->address());
+								if(i) {
+									LABEL(i) = sym->name();
+									SYMBOL(i).add(*sym);
+								}
+							} catch(DecodingException& e) {
+								warn(_ << "symbol " << sym->name()
+									   << " does not match an instruction: " << e.message());
+							}
 						}
 					}
 					break;

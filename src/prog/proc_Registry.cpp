@@ -163,7 +163,7 @@ bool AbstractRegistration::provides(const AbstractFeature& feature) {
  * @param feature	Tested feature.
  * @return			True if the feature is required, false else.
  */
-bool AbstractRegistration::requires(const AbstractFeature& feature) {
+bool AbstractRegistration::isRequiring(const AbstractFeature& feature) {
 	for(FeatureIter fuse(*this); fuse(); fuse++)
 		if(&(fuse->feature()) == &feature
 		&& fuse->kind() == FeatureUsage::require)
@@ -312,6 +312,11 @@ namespace p {
  * 		.config(MY_CONFIG)
  * 		.make<MyProcessor>());
  * @endcode
+ *
+ * Notice that requirement, using and providing of a feature are kept in the order
+ * they are passed to the initialization meaning that the first passed requirement
+ * will built first. This may be important if there is some dependency between
+ * the requirements.
  *
  * @ingroup proc
  */

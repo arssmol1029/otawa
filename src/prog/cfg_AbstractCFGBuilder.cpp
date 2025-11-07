@@ -412,12 +412,13 @@ AbstractCFGBuilder::AbstractCFGBuilder(Monitor& mon):
 {}
 
 
+///
 AbstractCFGBuilder::~AbstractCFGBuilder() {
 	for(int i = 0; i < makers.count(); i++) {
 		CFG_INDEX(makers[i].fst).remove();
 		delete makers[i].snd;
 	}
-	makers.clear();	
+	makers.clear();
 }
 
 
@@ -442,7 +443,7 @@ void AbstractCFGBuilder::process(WorkSpace *ws) {
 	// build the CFG
 	for(int i = 0; i < makers.count(); i++)
 		processCFG(makers[i].fst);
-	
+
 	// cleanup added bounds
 	for(int i = 0; i < bounds.count(); i++) {
 		Inst *inst = ws->findInstAt(bounds[i]);

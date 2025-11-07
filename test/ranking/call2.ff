@@ -1,0 +1,9 @@
+checksum "call2.elf" 0x1cdb5abe;
+
+// Function main (call2.c:9)
+loop "main" + 0x6c 10 ; // 0x105f4 (call2.c:11)
+
+// Function f (call2.c:2)
+loop "f" + 0x40 10 ; // 0x10564 (call2.c:4)
+
+

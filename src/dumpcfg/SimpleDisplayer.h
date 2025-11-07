@@ -12,9 +12,10 @@
 // SimpleDisplayer class
 class SimpleDisplayer: public Displayer {
 public:
-	SimpleDisplayer(void);
+	static p::declare reg;
+	SimpleDisplayer(p::declare& r = reg);
 protected:
-	virtual void processWorkSpace(WorkSpace *ws);
+	void processWorkSpace(WorkSpace *ws) override;
 private:
 	int offset(CFG *cfg);
 	static Identifier<int> OFFSET;

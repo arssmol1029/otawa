@@ -31,7 +31,8 @@
 #include <otawa/ipet/FlowFactLoader.h>
 #include <otawa/ipet/IPET.h>
 #include <otawa/ipet/VarAssignment.h>
-#include "../../include/otawa/flowfact/FlowFactLoader.h"
+#include <otawa/flowfact/FlowFactLoader.h>
+#include <otawa/pcg/features.h>
 
 namespace otawa { namespace ipet {
 
@@ -77,8 +78,35 @@ FlowFactConstraintBuilder::FlowFactConstraintBuilder(p::declare& r)
 /**
  */
 void FlowFactConstraintBuilder::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	system = SYSTEM(ws);
 	ASSERT(system);
+}
+
+
+///
+void FlowFactConstraintBuilder::processCFG(WorkSpace *ws, CFG *cfg) {
+	if(RECURSE_HEAD(cfg) != nullptr) {
+		if(logFor(LOG_BB))
+			cerr << "\t\tlooking for recursion bound on " << cfg << io::endl;
+		int bound = RECURSE_BOUND(cfg);
+		if(bound < 0)
+			warn(_ << "no boud for recursion nest starting at " << cfg);
+
+		else {
+			// build the constraint
+			// \sum_{x \in BACK_CALL(g)} x_g <= bound * (\sum_{x \in ENTRY_CALL(g)} x_g)
+			static string label = "recursivity constraint";
+			auto c = system->newConstraint(label, ilp::Constraint::LE, 0);
+			for(auto call: cfg->callers())
+				if(RECURSE_BACK(call))
+					c->addLeft(1, ipet::VAR(call));
+				else
+					c->addRight(bound, ipet::VAR(call));
+		}
+	}
+
+	BBProcessor::processCFG(ws, cfg);
 }
 
 

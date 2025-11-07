@@ -276,6 +276,7 @@ StandardEventBuilder::StandardEventBuilder(p::declare& r):
 
 ///
 void StandardEventBuilder::setup(WorkSpace *ws) {
+	BBProcessor::setup(ws);
 	mach = hard::MACHINE_FEATURE.get(ws);
 	has_icache = mach->caches->hasInstCache() && ws->provides(icat3::CATEGORY_FEATURE);
 	has_dcache = mach->caches->hasDataCache() && ws->provides(dcache::CATEGORY_FEATURE);

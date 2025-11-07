@@ -20,6 +20,8 @@
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include <elm/io/ansi.h>
+
 #include <otawa/proc/CFGProcessor.h>
 #include <otawa/cfg/CFGInfo.h>
 #include <otawa/cfg.h>
@@ -57,25 +59,6 @@ p::declare CFGProcessor::reg = p::init("otawa::CFGProcessor", Version(2, 1, 0))
 
 
 /**
- * Build a new CFG processor.
- * @deprecated
- */
-CFGProcessor::CFGProcessor(void): Processor(reg), _cfg(nullptr), _coll(nullptr) {
-}
-
-
-/**
- * Build a new named processor.
- * @param name		Processor name.
- * @param version	Processor version.
- * @deprecated
- */
-CFGProcessor::CFGProcessor(cstring name, elm::Version version)
-: Processor(name, version, reg), _cfg(nullptr), _coll(nullptr) {
-}
-
-
-/**
  * Build a new CFG processor with the given registration information.
  * @param reg	Registration information.
  */
@@ -85,10 +68,33 @@ CFGProcessor::CFGProcessor(AbstractRegistration& reg)
 
 
 /**
- * @deprecated
+ * Called for each CFG at set up time.
+ *
+ * The default implementation does nothing.
+ * @param ws	Current workspace.
+ * @param cfg	Current CFG.
  */
-CFGProcessor::CFGProcessor(cstring name, const Version& version, AbstractRegistration& reg)
-: Processor(name, version, reg), _cfg(nullptr), _coll(nullptr) {
+void CFGProcessor::setupCFG(WorkSpace *ws, CFG *cfg) {
+}
+
+
+///
+void CFGProcessor::setup(WorkSpace *ws) {
+	Processor::setup(ws);
+	_coll = COLLECTED_CFG_FEATURE.get(ws);
+	ASSERT(_coll);
+	for(auto cfg: *_coll)
+		setupCFG(ws, cfg);
+}
+
+
+///
+void CFGProcessor::cleanup(otawa::WorkSpace *ws) {
+	Processor::cleanup(ws);
+	_coll = COLLECTED_CFG_FEATURE.get(ws);
+	ASSERT(_coll);
+	for(auto cfg: *_coll)
+		cleanupCFG(ws, cfg);
 }
 
 
@@ -99,14 +105,9 @@ void CFGProcessor::processWorkSpace(WorkSpace *ws) {
 
 
 ///
-void CFGProcessor::setup(WorkSpace * ws) {
-	_coll = INVOLVED_CFGS(ws);
-}
-
-
-///
 void CFGProcessor::collectStats(WorkSpace * ws) {
-	PROCESSED_CFG(stats) = _coll->count();
+	if(recordsStats())
+		PROCESSED_CFG(stats) = _coll->count();
 }
 
 
@@ -126,7 +127,7 @@ void CFGProcessor::collectStats(WorkSpace * ws) {
 void CFGProcessor::processAll(WorkSpace *ws) {
 	for(auto g: *_coll) {
 		if(logFor(LOG_CFG))
-			log << "\tprocess CFG " << g->label() << io::endl;
+			log << io::BOLD << "\tprocess CFG " << g->label() << io::PLAIN << io::endl;
 		_cfg = g;
 		processCFG(ws, g);
 	}
@@ -222,7 +223,7 @@ void CFGProcessor::destroy(WorkSpace *ws) {
 ///
 void CFGProcessor::dump(WorkSpace *ws, Output& out) {
 	for(auto g: *_coll) {
-		out << "CFG " << g << io::endl;
+		out << io::BOLD << "CFG " << g << io::PLAIN << io::endl;
 		dumpCFG(g, out);
 	}
 }
@@ -287,6 +288,9 @@ string CFGProcessor::str(const Address& address) {
  * @return			Address transformed in string.
  */
 string CFGProcessor::str(const Address& base, const Address& address) {
+	StringBuffer buf;
+
+	// display the address part
 	Inst *first;
 	if(base.isNull())
 		first = _cfg->first();
@@ -298,12 +302,24 @@ string CFGProcessor::str(const Address& base, const Address& address) {
 	if(label) {
 		int offset = address.offset() - first->address().offset();
 		if(offset < 0)
-			return _ << label << " - 0x" << io::hex(-offset) << " (" << address << ")";
+			buf << label << " - 0x" << io::hex(-offset);
+		else if(offset > 0)
+			buf << label << " + 0x" << io::hex(offset);
 		else
-			return _ << label << " + 0x" << io::hex(offset) << " (" << address << ")";
+			buf << label;
+		buf << " (" << address << ")";
 	}
 	else
-		return _ << "0x" << address;
+		buf << "0x" << address;
+
+	// display the source line part if any
+	auto proc = workspace()->process();
+	auto line = proc->getSourceLine(address);
+	if(line)
+		buf << " (" << (*line).fst << ':' << (*line).snd << ')';
+
+	// make final string
+	return buf.toString();
 }
 
 

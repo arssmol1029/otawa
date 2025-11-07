@@ -38,11 +38,13 @@ class FlowFactConstraintBuilder: public BBProcessor {
 public:
 	static p::declare reg;
 	FlowFactConstraintBuilder(p::declare& r = reg);
-	virtual void configure(const PropList& props = PropList::EMPTY);
+	void configure(const PropList& props = PropList::EMPTY) override;
 
 protected:
-	virtual void processBB(WorkSpace *ws, CFG *cfg, Block *bb);
-	virtual void setup(WorkSpace *ws);
+	void processCFG(WorkSpace *ws, CFG *cfg) override;
+	void processBB(WorkSpace *ws, CFG *cfg, Block *bb) override;
+	void setup(WorkSpace *ws) override;
+
 private:
 	ilp::System *system;
 	bool _explicit;

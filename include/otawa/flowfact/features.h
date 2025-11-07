@@ -32,44 +32,47 @@
 namespace otawa {
 
 // flow fact configuration
-extern Identifier<Path> FLOW_FACTS_PATH;
-extern Identifier<xom::Element *> FLOW_FACTS_NODES;
-extern Identifier<bool> FLOW_FACTS_MANDATORY;
+extern p::id<Path> FLOW_FACTS_PATH;
+extern p::id<xom::Element *> FLOW_FACTS_NODES;
+extern p::id<bool> FLOW_FACTS_MANDATORY;
 
 // features
 extern p::feature FLOW_FACTS_FEATURE;
 extern p::feature MKFF_PRESERVATION_FEATURE;
 
 // control flow facts
-extern Identifier<Address> BRANCH_TARGET;
-extern Identifier<Address> CALL_TARGET;
-extern Identifier<bool> IGNORE_CONTROL;
-extern Identifier<bool> IGNORE_ENTRY;
-extern Identifier<bool> IGNORE_SEQ;
-extern Identifier<bool> IS_RETURN;
-extern Identifier<bool> NO_CALL;
-extern Identifier<bool> NO_RETURN;
+extern p::id<Address> BRANCH_TARGET;
+extern p::id<Address> CALL_TARGET;
+extern p::id<bool> IGNORE_CONTROL;
+extern p::id<bool> IGNORE_ENTRY;
+extern p::id<bool> IGNORE_SEQ;
+extern p::id<bool> IS_RETURN;
+extern p::id<bool> NO_CALL;
+extern p::id<bool> NO_RETURN;
 
-extern Identifier<Inst::kind_t> ALT_KIND;
+extern p::id<Inst::kind_t> ALT_KIND;
 
 // loop bounds
-extern Identifier<int> MAX_ITERATION;
-extern Identifier<int> MIN_ITERATION;
-extern Identifier<int> TOTAL_ITERATION;
+extern p::id<int> MAX_ITERATION;
+extern p::id<int> MIN_ITERATION;
+extern p::id<int> TOTAL_ITERATION;
+
+// recursive bound
+extern p::id<int> RECURSE_BOUND;
 
 // virtualization control
-extern Identifier<bool> NO_INLINE;
-extern Identifier<bool> INLINING_POLICY;
+extern p::id<bool> NO_INLINE;
+extern p::id<bool> INLINING_POLICY;
 
 // memory facts
-extern Identifier<Pair<Address, Address> > ACCESS_RANGE;
+extern p::id<Pair<Address, Address> > ACCESS_RANGE;
 
 // state facts
-extern Identifier<dfa::State*> PROVIDED_STATE;
-extern Identifier<bool> EXIST_PROVIDED_STATE;
+extern p::id<dfa::State*> PROVIDED_STATE;
+extern p::id<bool> EXIST_PROVIDED_STATE;
 
 // flow fact administration
-extern Identifier<bool> PRESERVED;
+extern p::id<bool> PRESERVED;
 
 } // otawa
 

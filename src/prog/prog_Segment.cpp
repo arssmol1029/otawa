@@ -3,7 +3,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2003-7, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -15,7 +15,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
@@ -94,7 +94,7 @@ Segment::~Segment(void) {
  * @return Base address of the segment or 0 if no address has been assigned
  * to the segment.
  */
- 
+
 /**
  * @fn size_t Segment::size(void);
  * Get the size of the segment.
@@ -149,18 +149,41 @@ Segment::~Segment(void) {
 /**
  * Find an instruction by its address.
  * @param addr	Address to find an instruction for.
- * @return		Found instruction or null.
+ * @return		Found instruction.
+ * @throw DecodingException		When decoding fails.
  */
 Inst *Segment::findInstAt(const Address& addr) {
 	ProgItem *item = findItemAt(addr);
 	if(!item) {
 		Inst *inst = decode(addr);
 		if(inst)
-			insert(inst);
+			try {
+				insert(inst);
+			}
+			catch(DecodingException& e) {
+				delete inst;
+				throw e;
+			}
 		return inst;
 	}
 	else
 		return item->toInst();
+}
+
+
+/**
+ * Print the segment.
+ * @param out	Output stream to use.
+ */
+void Segment::print(io::Output& out) const {
+	out << _name << " [";
+	if(isWritable())
+		out << 'W';
+	if(isExecutable())
+		out << 'X';
+	if(isInitialized())
+		out << 'I';
+	out << "]: " << address() << "-" << (address() + size() - 1);
 }
 
 
@@ -202,6 +225,7 @@ Inst *Segment::decode(address_t address) {
 /**
  * Insert the item in the list.
  * @param item	Item to insert.
+ * @throw DecodingException		If an instruction overlaps another one.
  */
 void Segment::insert(ProgItem *item) {
 	ASSERTP(item->address() >= address() && item->address() < topAddress(),
@@ -210,7 +234,7 @@ void Segment::insert(ProgItem *item) {
 
 	// compute map entry index
 	int index = MAP_INDEX(item->address()), init = index;
-	
+
 	// find first used entry for insertion
 	while(index > 0 && !map[index])
 		index--;
@@ -232,12 +256,12 @@ void Segment::insert(ProgItem *item) {
 
 	// perform insertion at this position
 	else {
-	
+
 		// check memory overriding
 		if(item->topAddress() > cur->address()) {
 			throw DecodingException(_
-				<< "instruction at " << item->address() << ':' << item->size()
-				<< " inside another instruction at " << cur->address() << ':' << cur->size()
+				<< "instruction at " << cur->address() << ':' << cur->size()
+				<< " inside another instruction at " << item->address() << ':' << item->size()
 				<< " before " << cur->previous()->address() << ':' << cur->previous()->size());
 		}
 

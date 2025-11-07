@@ -33,14 +33,21 @@
 using namespace elm;
 using namespace otawa;
 
+///
+p::declare MultipleDotDisplayer::reg =
+	p::init("MultipleDotDisplayer", Version(1, 1, 0))
+	.extend<Displayer>()
+	.make<MultipleDotDisplayer>();
+
 /**
  */
-MultipleDotDisplayer::MultipleDotDisplayer(void): Displayer("MultipleDotDisplayer", Version(1, 0, 0)) {
+MultipleDotDisplayer::MultipleDotDisplayer(p::declare& r): Displayer(r) {
 }
 
 /**
  */
 void MultipleDotDisplayer::setup(WorkSpace *ws) {
+	Displayer::setup(ws);
 
 	// determine directory
 	if(out)

@@ -21,6 +21,7 @@
 
 #include <elm/data/List.h>
 #include <elm/deprecated.h>
+#include <elm/io/ansi.h>
 #include <elm/serial2/serial.h>
 #include <elm/sys/System.h>
 #include <elm/xom.h>
@@ -30,6 +31,7 @@
 #include <otawa/manager.h>
 #include <otawa/proc/ProcessorPlugin.h>
 #include <otawa/proc/FeatureDependency.h>
+#include <otawa/proc/features.h>
 #include <otawa/proc/Processor.h>
 #include <otawa/proc/Registry.h>
 #include <otawa/prog/File.h>
@@ -512,7 +514,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::invalidate
 		&& !reg.uses(feature->feature())) {
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "INVALIDATED: " << feature->feature().name()
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "INVALIDATED: " << io::PLAIN << feature->feature().name()
 					<< " by " << reg.name() << io::endl;
 			invalidate(feature->feature());
 			required.remove(&feature->feature());
@@ -526,7 +528,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 				cstring kind = "USED";
 				if(feature->kind() == FeatureUsage::require)
 					kind = "REQUIRED";
-				proc->log << kind << ": " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << kind << ": " << io::PLAIN << feature->feature().name() << " by " << reg.name() << io::endl;
 			}
 			try {
 				require(feature->feature(), props);
@@ -557,7 +559,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::invalidate
 		&& reg.uses(feature->feature())) {
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "INVALIDATED: " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "INVALIDATED: " << io::PLAIN  << feature->feature().name() << " by " << reg.name() << io::endl;
 			invalidate(feature->feature());
 			required.remove(&feature->feature());
 		}
@@ -569,7 +571,7 @@ void WorkSpace::run(Processor *proc, const PropList& props, bool del_proc) {
 		if(feature->kind() == FeatureUsage::provide) {
 			provides++;
 			if(!proc->isQuiet() && proc->logFor(Processor::LOG_DEPS))
-				proc->log << "PROVIDED: " << feature->feature().name() << " by " << reg.name() << io::endl;
+				proc->log << io::BOLD << io::BRIGHT_CYAN << "PROVIDED: " << io::PLAIN << feature->feature().name() << " by " << reg.name() << io::endl;
 		}
 	if(provides)
 		add(proc, del_proc);
@@ -801,7 +803,6 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 
 		virtual void run(void) {
 			ASSERT(to_run);
-			CONC_DEBUG("DEBUG: running " << (void *)this << " on " << (void *)to_run << io::endl);
 
 			// launch the runnable
 			to_run->run();
@@ -854,7 +855,6 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 			if(avail) {
 				RCURunnable *t = avail.pop();
 				running.add(t);
-				CONC_DEBUG("DEBUG: " << (void *)t << " has to run " << (void *)runnable << io::endl);
 				t->to_run = runnable;
 				t->thread()->start();
 				mutex->unlock();
@@ -864,9 +864,7 @@ void WorkSpace::unserialize(elm::serial2::Unserializer& unserializer) {
 			// add a new one if any core is remaining
 			else if(running.count() < core_count - 1) {
 				RCURunnable *t = new RCURunnable();
-				CONC_DEBUG(cerr << "DEBUG: created " << (void *)t << io::endl);
 				running.add(t);
-				CONC_DEBUG(cerr << "DEBUG: " << (void *)t << " has to run " << (void *)runnable << io::endl);
 				t->to_run = runnable;
 				t->thread()->start();
 				mutex->unlock();

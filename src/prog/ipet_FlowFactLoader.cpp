@@ -55,6 +55,7 @@ p::declare FlowFactLoader::reg = p::init("otawa::ipet::FlowFactLoader", Version(
 	.maker<FlowFactLoader>()
 	.require(EXTENDED_LOOP_FEATURE)
 	.require(otawa::FLOW_FACTS_FEATURE)
+	.require(otawa::RECURSIVITY_ANALYSIS)
 	.provide(otawa::ipet::FLOW_FACTS_FEATURE);
 
 
@@ -254,6 +255,7 @@ bool FlowFactLoader::transfer(Inst *source, Block *bb, const ContextualPath& pat
 /**
  */
 void FlowFactLoader::setup(WorkSpace *ws) {
+	ContextualProcessor::setup(ws);
 	lines_available = ws->isProvided(SOURCE_LINE_FEATURE);
 	total_loop = 0;
 	found_loop = 0;
@@ -308,18 +310,42 @@ bool FlowFactLoader::lookLineAt(Inst *inst, Block *bb, const ContextualPath& pat
 	return trans;
 }
 
+///
+void FlowFactLoader::processCFG(WorkSpace *ws, CFG *cfg) {
+
+	// look for recursivity
+	bool rec = *RECURSE_HEAD(cfg) != nullptr;
+	if(rec) {
+		auto bound = *RECURSE_BOUND(cfg->first());
+		if(bound < 0) {
+			auto res = workspace()->process()->getSourceLine(cfg->first()->address());
+			if(res) {
+				Vector<Pair<Address, Address> > addresses;
+				workspace()->process()->getAddresses((*res).fst, (*res).snd, addresses);
+				ASSERT(addresses);
+				Inst *line_inst = workspace()->findInstAt(addresses[0].fst);
+				bound = RECURSE_BOUND(line_inst);
+			}
+		}
+		if(bound < 0)
+			warn(_ << "no bound for recursive call at " << str(cfg->address()));
+		else
+			RECURSE_BOUND(cfg) = bound;
+	}
+
+	// default processor
+	ContextualProcessor::processCFG(ws, cfg);
+}
 
 /**
  */
 void FlowFactLoader::processBB(WorkSpace *ws, CFG *cfg, Block *b, const ContextualPath& path) {
 
-	 
-	
-	if(  !LOOP_HEADER(b)&& b->isBasic()) { 
+	// infeasible path support
+	if(!LOOP_HEADER(b) && b->isBasic()) {
 		BasicBlock::InstIter source(b->toBasic());	 
 		transferConflict( *source,  b,   path, false); 
 	}
-	
 	
 	// only for loop headers
 	if(!LOOP_HEADER(b))

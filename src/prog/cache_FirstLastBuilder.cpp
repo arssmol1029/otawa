@@ -12,7 +12,7 @@
 #include <otawa/cfg/features.h>
 #include <otawa/hard/CacheConfiguration.h>
 #include <otawa/hard/Platform.h>
-
+#include <otawa/cache/features.h>
 
 #include <otawa/cache/FirstLastBuilder.h>
 
@@ -75,12 +75,16 @@ Identifier<bool> LBLOCK_ISFIRST("otawa::LBLOCK_ISFIRST", false);
  * none
  */
 
-FirstLastBuilder::FirstLastBuilder(void) : CFGProcessor("otawa::FirstLastBuilder", Version(1, 0, 0)) {
-	require(DOMINANCE_FEATURE);
-	require(LOOP_HEADERS_FEATURE);
-	require(LOOP_INFO_FEATURE);
-	require(cache::COLLECTED_LBLOCKS_FEATURE);
-	provide(ICACHE_FIRSTLAST_FEATURE);
+p::declare FirstLastBuilder::reg = p::init("otawa::FirstLastBuilder", Version(1, 1, 0))
+	.extend<CFGProcessor>()
+	.make<FirstLastBuilder>()
+	.require(DOMINANCE_FEATURE)
+	.require(LOOP_HEADERS_FEATURE)
+	.require(LOOP_INFO_FEATURE)
+	.require(cache::COLLECTED_LBLOCKS_FEATURE)
+	.provide(ICACHE_FIRSTLAST_FEATURE);
+
+FirstLastBuilder::FirstLastBuilder(p::declare& r) : CFGProcessor(r) {
 }
 
 void FirstLastBuilder::processCFG(WorkSpace *fw, CFG *cfg) {
@@ -109,8 +113,8 @@ void FirstLastBuilder::processCFG(WorkSpace *fw, CFG *cfg) {
 			max_lblock[line] = NULL;
 			min_lblock[line] = NULL;
 		}
-		if (BB_LBLOCKS(*bb) != NULL) {
-			const AllocArray<LBlock*> &lblocks = **BB_LBLOCKS(*bb);
+		if (cache::BB_LBLOCKS(*bb) != NULL) {
+			const AllocArray<LBlock*> &lblocks = **cache::BB_LBLOCKS(*bb);
 			for (i = 0; i < lblocks.count(); i++) {
 				ASSERT(lblocks[i] != NULL);
 				int line = cache->line(lblocks[i]->address());

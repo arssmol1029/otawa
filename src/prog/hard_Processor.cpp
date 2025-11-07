@@ -33,6 +33,58 @@
 namespace otawa { namespace hard {
 
 /**
+ * @class Resource
+ * Generic class representing resources that may sued and released.
+ * @ingroup hard
+ */
+
+///
+Resource::Resource(): type(OTHER), size(1), _id(-1) {}
+
+/**
+ */
+Resource::Resource(type_t type_, string name_, int size_)
+	: type(type_), name(name_), size(size_), _id(-1) {}
+
+///
+Resource::~Resource() {}
+
+/**
+ * @fn type_t Resource::getType() const;
+ * Get the type of the resource.
+ * @return	Resource type.
+ */
+
+/**
+ * @fn string Resource::getName() const;
+ * Get the name of the resource.
+ * @return	Resource name.
+ */
+
+/**
+ * @fn int Resource::getSize() const;
+ * Get the size of resources in term of usable units.
+ * @return	Resource size.
+ */
+
+/**
+ * @fn int Resource::getID() const;
+ * Get a unique identifier associated with the resource.
+ * @return	Unique identifier.
+ */
+
+/**
+ * Print a resource.
+ * @param out	Stream to output to.
+ */
+void Resource::print(io::Output& out) const {
+	out << "resource " << getName();
+	if(getSize() > 1)
+		out << "[" << getSize() << "]";
+}
+
+
+/**
  * @class PipelineUnit
  * A pipeline unit is microprocessor place that used to execute an instruction.
  * It factorize common configuration items of stage and functional unit.
@@ -77,8 +129,9 @@ PipelineUnit::PipelineUnit(const Make& maker)
 	branch(maker.branch),
 	mem(maker.mem),
 	mem_stage(maker.mem_stage),
-	_index(0)
-{ }
+	_index(0),
+	color(maker._color)
+	{ }
 
 
 /**
@@ -263,7 +316,7 @@ const PipelineUnit *Stage::select(Inst::kind_t kind) const {
 		if((mask & kind) == mask)
 			return dispatch[i]->getFU();
 	}
-	return nullptr;	
+	return nullptr;
 }
 
 
@@ -281,16 +334,14 @@ const PipelineUnit *Stage::select(Inst::kind_t kind) const {
 /**
  * Empty queue builder.
  */
-Queue::Queue(void)
-	: size(0), input(0), output(0), _index(-1) { }
+Queue::Queue(): Resource(QUEUE), input(0), output(0), _index(-1) { }
 
 
 /**
  * Build a queue from a maker.
  */
 Queue::Queue(const Make& make)
-:	name(make._name),
-	size(make._size),
+:	Resource(QUEUE, make._name, make._size),
 	input(make._input),
 	output(make._output),
 	_index(-1)
@@ -306,6 +357,25 @@ Queue::Queue(const Make& make)
 /**
  */
 Queue::~Queue(void) { }
+
+///
+void Queue::print(io::Output& out) const {
+	Resource::print(out);
+	out << ' '
+		<< getInput()->getName()
+		<< "->"
+		<< getOutput()->getName()
+		<< "[";
+	bool fst = true;
+	for(auto stage: getIntern()) {
+		if(fst)
+			fst = false;
+		else
+			out << ", ";
+		out << stage->getName();
+	}
+	out << "]";
+}
 
 
 /**
@@ -457,7 +527,7 @@ Dispatch::~Dispatch(void)
 
 /**
  */
-Processor::Processor(void)
+Processor::Processor()
 :	AbstractIdentifier(""),
 	frequency(0),
 	_process(nullptr),
@@ -484,48 +554,16 @@ Processor::Processor(const Make& m, cstring name)
 		stages = AllocArray<Stage *>(m.stages.length());
 		for(int i = 0; i < m.stages.length(); i++)
 			stages[i] = m.stages[i];
+		if(m.resources) {
+			resources.allocate(m.resources.count());
+			for(int i = 0; i < m.resources.count(); i++)
+				resources[i] = m.resources[i];
+		}
 		if(m.queues) {
-			queues = AllocArray<Queue *>(m.queues.length());
-			for(int i = 0; i < m.queues.length(); i++)
+			queues.allocate(m.queues.count());
+			for(int i = 0; i < m.queues.count(); i++)
 				queues[i] = m.queues[i];
 		}
-		init();
-	}
-}
-
-
-/**
- * Build a clone of the given processor.
- * @param proc	Processor to clone.
- * @param name	Name of the new processor (optional).
- */
-Processor::Processor(const Processor& proc, cstring name)
-:	AbstractIdentifier(name),
-	arch(proc.arch),
-	model(proc.model),
-	builder(proc.builder),
-	frequency(proc.frequency),
-	_process(proc._process),
-	_pf(proc.platform()),
-	_unit_count(0)
-{
-	if(proc.stages.count()) {
-
-		// clone stages
-		ListMap<Stage *, Stage *> map;
-		stages = AllocArray<Stage *>(proc.stages.count());
-		for(int i = 0; i < stages.count(); i++) {
-			stages[i] = new Stage(proc.stages[i]);
-			map.put(proc.stages[i], stages[i]);
-		}
-
-		// clone queues
-		if(proc.queues.count()) {
-			queues = AllocArray<Queue *>(proc.queues.count());
-
-		}
-
-		init();
 	}
 }
 
@@ -533,11 +571,6 @@ Processor::Processor(const Processor& proc, cstring name)
 /**
  */
 Processor::~Processor(void) {
-	/* TODO only for non-static processors
-	 for(int i = 0; i < queues.count(); i++)
-		delete queues[i];
-	for(int i = 0; i < stages.count(); i++)
-		delete stages[i];*/
 }
 
 /**
@@ -552,10 +585,22 @@ Processor::~Processor(void) {
 /**
  * Perform some initialization in the processor encompassing the assignment
  * of unique index to each pipeline unit.
+ * @deprecated
  */
 void Processor::init() {
+}
 
-	// set index of pipeline units
+/**
+ * Complete the configuration of the processor.
+ * Can be overriden to customize completion.
+ */
+void Processor::complete(Process& process) {
+
+	// record context
+	_process = &process;
+	_pf = process.platform();
+
+	// complete intialization
 	_unit_count = 0;
 	for(auto s: getStages()) {
 		s->_index = _unit_count++;
@@ -563,8 +608,6 @@ void Processor::init() {
 			for(auto f: s->getFUs())
 				f->_index = _unit_count++;
 	}
-
-	// set index of queues
 	for(int i = 0; i < queues.count(); i++)
 		queues[i]->_index = i;
 }
@@ -643,7 +686,7 @@ void Processor::execute(Inst *inst, Vector<Step>& steps) const {
 	steps.clear();
 	for(Array<Stage *>::Iter stage(stages); stage(); stage++) {
 		bool  is_exec = stage->getType() == Stage::EXEC;
-		
+
 		// add first cycle and select unit
 		Step step;
 		const PipelineUnit *unit;
@@ -668,7 +711,7 @@ void Processor::execute(Inst *inst, Vector<Step>& steps) const {
 			regs.clear();
 			inst->readRegSet(regs);
 			for(RegIter r(regs, _process->platform()); r(); r++)
-				steps.add(Step(Step::READ, *r));			
+				steps.add(Step(Step::READ, *r));
 		}
 
 		// add other cycles
@@ -685,14 +728,15 @@ void Processor::execute(Inst *inst, Vector<Step>& steps) const {
 			regs.clear();
 			inst->writeRegSet(regs);
 			for(RegIter r(regs, _process->platform()); r(); r++)
-				steps.add(Step(Step::WRITE, *r));			
-		}	
+				steps.add(Step(Step::WRITE, *r));
+		}
 	}
 }
 
 
+///
 Processor *Processor::clone(cstring name) const {
-	return new Processor(*this, name);
+	ASSERTP(false, "hard::Processors must provide their own clone function!");
 }
 
 
@@ -754,10 +798,10 @@ protected:
 	void processWorkSpace(WorkSpace *ws) override {
 
 		// processor provided in configuration
-		if(proc) {
+		if(proc != nullptr) {
 			if(logFor(LOG_DEPS)) {
 				log << "\tcustom processor configuration\n";
-				dump(proc);
+				dumpProc(proc);
 			}
 		}
 
@@ -767,10 +811,8 @@ protected:
 			to_free = true;
 			if(logFor(LOG_DEPS)) {
 				log << "\tprocessor configuration from XML element\n";
-				dump(proc);
+				dumpProc(proc);
 			}
-			proc->_process = ws->process();
-			proc->_pf = ws->process()->platform();
 		}
 
 		// processor from XML file
@@ -780,9 +822,7 @@ protected:
 			proc = hard::Processor::load(path);
 			to_free = true;
 			if(logFor(LOG_DEPS))
-				dump(proc);
-			proc->_process = ws->process();
-			proc->_pf = ws->process()->platform();
+				dumpProc(proc);
 		}
 
 		// processor from OTAWA names
@@ -795,7 +835,7 @@ protected:
 			proc = orig->instantiate(ws->process());
 			to_free = true;
 			if(logFor(LOG_DEPS))
-				dump(proc);
+				dumpProc(proc);
 		}
 
 		// no processor
@@ -805,7 +845,10 @@ protected:
 			proc = nullptr;
 			to_free = false;
 		}
-		//throw ProcessorException(*this, "no processor description available !\n");
+
+		// error
+		if(proc != nullptr)
+			proc->complete(*ws->process());
 	}
 
 private:
@@ -828,7 +871,7 @@ private:
 			log << ")";
 	}
 
-	void dump(hard::Processor *proc) {
+	void dumpProc(hard::Processor *proc) {
 		log << "\t" << proc->getStages().count() << "-stages pipeline\n";
 		for(int i = 0; i < proc->getStages().count(); i++) {
 			log << "\tstage " << proc->getStages()[i]->getName();
@@ -850,6 +893,7 @@ private:
 	bool to_free;
 };
 
+///
 p::declare ProcessorProcessor::reg = p::init("otawa::ProcessorProcessor", Version(1, 0, 0))
 	.provide(PROCESSOR_FEATURE)
 	.maker<ProcessorProcessor>();
@@ -1021,6 +1065,7 @@ SERIALIZE(otawa::hard::Dispatch);
 SERIALIZE(otawa::hard::Stage);
 SERIALIZE(otawa::hard::Queue);
 SERIALIZE(otawa::hard::Processor);
+SERIALIZE(otawa::hard::Resource);
 
 namespace elm { namespace serial2 {
 

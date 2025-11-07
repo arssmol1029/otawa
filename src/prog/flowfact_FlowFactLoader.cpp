@@ -65,16 +65,16 @@ extern int fft_line;
  * @li @ref IGNORE_CONTROL
  * @li @ref IGNORE_ENTRY
  * @li @ref IGNORE_SEQ
+ * @li @ref INLINING_POLICY
  * @li @ref IS_RETURN
  * @li @ref MAX_ITERATION
  * @li @ref MIN_ITERATION
  * @li @ref NO_CALL
- * @li @ref NO_RETURN
- * @li @ref TOTAL_ITERATION
- * @li @ref PRESERVED
  * @li @ref NO_INLINE
- * @li @ref INLINING_POLICY
- * @li @ref ACCESS_RANGE
+ * @li @ref NO_RETURN
+ * @li @ref PRESERVED
+ * @li @ref RECURSE_BOUND
+ * @li @ref TOTAL_ITERATION
  */
 
 /**
@@ -172,27 +172,22 @@ extern int fft_line;
  * @endcode
  * When virtualizing the located function, default policy will be set to true.
  *
- * @li <b><tt>memory access INST_ADDRESS1 LOW_ADDRESS .. HIGH_ADDRESS [in STEP1 / STEP2 / ...] ;</tt></b> @n
- * Sets the memory accessed by the instruction at INST_ADDRESS
- * to the range from LOW_ADDRESS up to third HIGH_ADDRESS,
- * optionally in the given context.
- *
- * @li <b><tt>memory TYPE ADDRESS = VALUE ;</tt></b> @n
- * Sets the memory at ADDRESS to the VALUE of type TYPE.
- *
  * @code
  * <inlining-off LOCATION/>
  * @endcode
  * When virtualizing the located function, default policy will be set to false.
  *
  * @code
- * <function LOCATION>
+ * <function LOCATION rec-bound="INT"?>
  * 	CONTENT
  * </function>
  * @endcode
  * This flow fact informs that the CONTENT elements are applied to the
  * located function. This element is mainly used to build function call
- * contextual flow fact.
+ * contextual flow fact. In addition, it accepts attribute rec-bound to
+ * give a bound wether this function is the entry of a recursive nest.
+ * This bound is the maximum number of times a recursive call is performed
+ * to this function each time the recursive nest is started.
  *
  * @code
  * <loop LOCATION maxcount="INTEGER" totalcount="INTEGER"/>
@@ -273,6 +268,7 @@ extern int fft_line;
  * 		<reg-value name="TEXT"> VALUE </reg-value>
  * 		<mem-value type="TEXT" LOCATION> VALUE </reg-value>
  * </state>
+ * @endcode
  * Provide the processor state at a given program point at LOCATION.
  * The processor state can be composed with register and memory values.
  * The register is specified with the name, e.g. name="r10".
@@ -433,6 +429,25 @@ extern int fft_line;
  * Force the instruction matching the address to be processed as a call control
  * whatever its former kind is: not a control at all, a return or a simple branch.
  *
+ * @li <b><tt>register NAME = VALUE ;</tt></b> @n
+ * Fix the VALUE of register NAME at the the beginning of the task. VALUE may be
+ * an ADDRESS, an interval [low, high] or a triple (b, n, s) representing values
+ * of the form b + i*s with 0 <= i <= n.
+ *
+ * @li <b><tt>memory ADDRESS = VALUE ;</tt></b> @n
+ * Fix the VALUE at ADDRESS at the beginning of the task. VALUE may be
+ * an ADDRESS, an interval [low, high] or a triple (b, n, s) representing values
+ * of the form b + i*s with 0 <= i <= n.
+ *
+ * @li <b><tt>memory access INST_ADDRESS1 LOW_ADDRESS .. HIGH_ADDRESS [in STEP1 / STEP2 / ...] ;</tt></b> @n
+ * Sets the memory accessed by the instruction at INST_ADDRESS
+ * to the range from LOW_ADDRESS up to third HIGH_ADDRESS,
+ * optionally in the given context.
+ *
+ * @li <b><tt>memory TYPE ADDRESS = VALUE ;</tt></b> @n
+ * Sets the memory at ADDRESS to the VALUE of type TYPE.
+ *
+ *
  * @par Syntactic items
  *
  * COUNT may be a combination of:
@@ -551,7 +566,7 @@ extern int fft_line;
  * @author H. Cassé <casse@irit.fr>
  */
 
-p::declare FlowFactLoader::reg = p::init("otawa::FlowFactLoader", Version(1, 4, 0))
+p::declare FlowFactLoader::reg = p::init("otawa::FlowFactLoader", Version(1, 5, 0))
 	.maker<FlowFactLoader>()
 	.require(dfa::INITIAL_STATE_FEATURE)
 	.provide(FLOW_FACTS_FEATURE)
@@ -565,14 +580,14 @@ FlowFactLoader::FlowFactLoader(p::declare& r):
 	Processor(r),
 	_fw(0),
 	checksummed(false),
-	
-	
+
+
 	mandatory(false),
 	lines_available(false),
 	state(0),
 	lib(false),
-	
-	currentCteNum(0),  
+
+	currentCteNum(0),
 	numOfEdgeIntoCurrentCte(0),
 	intoConflictPath(false)
 {
@@ -800,6 +815,27 @@ void FlowFactLoader::onLoop(address_t addr, int count, int total, int min, const
 }
 
 
+/**
+ * Set the bound for recursivity calls.
+ * @param addr		Address of the function.
+ * @param bound		Bound of recursivity calls for each recursivity nest startup.
+ * @param path		Current contextual path.
+ */
+void FlowFactLoader::onRecurse(address_t addr, int bound, const ContextualPath& path) {
+	if(addr.isNull())
+		return;
+	// find the instruction
+	Inst *inst = _fw->process()->findInstAt(addr);
+	if(!inst)
+		onError(_ << "unmarked recursivity bound because instruction at " << addr << " not found");
+	if(bound >= 0) {
+		path.ref(RECURSE_BOUND, inst) = bound;
+		if(logFor(LOG_BB))
+			log << "\t" << path << "(RECURSE_BOUND," << inst->address() << ") = " << bound << io::endl;
+	}
+}
+
+
 
 /**
  * This method is called to count haw many conflict are present into an element.
@@ -826,13 +862,13 @@ int FlowFactLoader::containsNotALL(xom::Element *element){
  * @param ...count	Bound on the loop iterations.
  */
 void FlowFactLoader::onInfeasablePath(  address_t addr,  const ContextualPath& path) {
-	Address firtElement =addr;  
+	Address firtElement =addr;
 	// find the instruction
 	Inst *inst = workSpace()->process()->findInstAt(firtElement);
 	if(!inst)
 		onError(_ << "unmarked instruction because instruction at " << firtElement << " not found");
-		
-		// put the infeasable path  
+
+		// put the infeasable path
 		++currentCteNum;
 		numListOfUnclosedPath.push(currentCteNum);
 		numOfEdgeIntoCurrentCte=0;
@@ -841,7 +877,7 @@ void FlowFactLoader::onInfeasablePath(  address_t addr,  const ContextualPath& p
 		else ff->addConflictToPath( currentCteNum) ;
 		path.ref(INFEASABLE_PATH, inst) = ff;
 	}
- 
+
 /**
  * Load a memory range instruction.
  * @param iaddr		Instruction address.
@@ -1223,6 +1259,16 @@ void FlowFactLoader::onUnknownLoop(Address addr) {
 
 
 /**
+ * This method is called each the production "recurse ADDRESS ?" is found.
+ * It usually emit an error.
+ * @param addr	Address of the function entry
+ */
+void FlowFactLoader::onUnknownRecurse(Address addr) {
+	onError(_ << "no recursivity bound for function at " << addr);
+}
+
+
+/**
  * This method is called each the production "multibranch ADDRESS to ?" is found.
  * It usually emit an error.
  * @param control	Address of the control instruction.
@@ -1241,14 +1287,14 @@ void FlowFactLoader::onUnknownMultiCall(Address control) {
 	onError(_ << "undefined targets for multi-call at " << control);
 }
 
-/** 
+/**
  * Scan a not_all XML element.
  * @param element	... element
  * @param cpath		contextual path
  */
- 
+
 void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
-	
+
 	    EdgeInfoOfConflict * edgeInfo = new EdgeInfoOfConflict();
 	    //LockPtr<EdgeInfoOfConflict> edgeInfo(new EdgeInfoOfConflict());
 		String countSrcStr = edge->getAttributeValue("src").value();
@@ -1261,12 +1307,12 @@ void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
 
 		unsigned int source = 0, dest = 0;
 		sscanf(countSrcStr.chars(), "%x", &source);
-		sscanf(countDstStr.chars(), "%x", &dest);			
+		sscanf(countDstStr.chars(), "%x", &dest);
  		if(source) {
-			edgeInfo->setSource( MemArea(source, 4).address());	
-			 
+			edgeInfo->setSource( MemArea(source, 4).address());
+
 			numOfEdgeIntoCurrentCte++;
-			edgeInfo->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));			 
+			edgeInfo->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));
 			if(dest) {
 				edgeInfo->setTarget(MemArea(dest, 4).address());
 				// Find the instruction
@@ -1274,28 +1320,28 @@ void FlowFactLoader::scanEdge(xom::Element* edge,  ContextualPath& cpath  ){
 				if(!inst)
 					onError(_ << " no instruction at  " << edgeInfo->getSource() << ".");
 				LockPtr<ListOfEdgeConflict > max  = cpath(EDGE_OF_INFEASABLE_PATH_I, inst);
-				
+
  				int trouve =false;
-				for(int k55=0;max &&!trouve && k55<max->length();k55++){	
-						LockPtr<EdgeInfoOfConflict> ct  = max->get(k55); //->item(k55);  
-						if (ct->getSource() == edgeInfo->getSource() && edgeInfo->getTarget()  == ct->getTarget() ) { 
+				for(int k55=0;max &&!trouve && k55<max->length();k55++){
+						LockPtr<EdgeInfoOfConflict> ct  = max->get(k55); //->item(k55);
+						if (ct->getSource() == edgeInfo->getSource() && edgeInfo->getTarget()  == ct->getTarget() ) {
 							trouve=true;
-							 
+
 							ct->getInfoOfConflicts().push(Pair<int,int>(currentCteNum, numOfEdgeIntoCurrentCte));
-						 
-							cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max; 
+
+							cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max;
 						}
-				}		
+				}
 				if (!trouve){
 					if (!max) max = new ListOfEdgeConflict();
 
 					max->push(edgeInfo);
-					cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max; 
-				}		
+					cpath.ref(EDGE_OF_INFEASABLE_PATH_I, inst) = max;
+				}
 			}
-		}  				 
-} 
-	
+		}
+}
+
 
 /**
  * Load the flow facts from an XML file.
@@ -1390,34 +1436,34 @@ void FlowFactLoader::scanXBody(xom::Element *body, ContextualPath& cpath) {
 				scanRegSet(element, state);
 			else if(name == "state")
 				scanXState(element);
-			else if(name == "not-all") 	{		 	
+			else if(name == "not-all") 	{
 					if (intoConflictPath)  {
 						onWarning(_ << " Error of ffx not all into not all: " << xline(element));
 						return;
 					}
-					else  scanXNotAll(element, cpath);  
+					else  scanXNotAll(element, cpath);
 			}
-			else if (name == "iteration") { 
+			else if (name == "iteration") {
 						scanXContent( element,   cpath);
 				}
-			else	 if(intoConflictPath&&name == "edge") 	{	 				
-					 scanEdge(element, cpath); 
-			} 
+			else	 if(intoConflictPath&&name == "edge") 	{
+					 scanEdge(element, cpath);
+			}
 			else
 				warn(_ << "garbage at \"" << xline(child) << "\"");
 		}
 	}
 }
 
-			
+
 void FlowFactLoader::scanXNotAll(xom::Element *element, ContextualPath& cpath){
- 	 
+
  	intoConflictPath = true;
  	if (element->getAttributeValue("seq").value() == "true"){
 		currentCteNum++;
 		numOfEdgeIntoCurrentCte=0;
 		scanXContent( element,   cpath);
-	} 
+	}
  	intoConflictPath = false;
 }
 
@@ -1779,24 +1825,38 @@ void FlowFactLoader::scanXFun(xom::Element *element, ContextualPath& path) {
 	if(!inst)
 		throw ProcessorException(*this,
 			_ << " no instruction at  " << addr << " from " << xline(element));
+
+	// recursivity support
+	auto rec = element->getAttributeValue("rec-bound");
+	if(rec) {
+		int bound;
+		StringInput str(*rec);
+		str >> bound;
+		if(str.failed() || !str.ended())
+			error(_ << "bad rec-bound at " << xline(element));
+		else
+			onRecurse(addr, bound, path);
+	}
+
+	// push the context
 	path.push(ContextualStep::FUNCTION, addr);
-	
-	
+
+	// infeasible path support
 	int nb =containsNotALL	 (element);
 	if (nb>0) {
 		if (!intoConflictPath) {
 			if (!numListOfUnclosedPath.isEmpty() && !addr.isNull() ){
 							 LockPtr<ListOfEndConflict>  ff  = path(INFEASABLE_PATH_END, inst);
-							if (!numListOfUnclosedPath.isEmpty() && !ff) /* new vector*/ 
+							if (!numListOfUnclosedPath.isEmpty() && !ff) /* new vector*/
 								 ff =  new ListOfEndConflict();
-								 
+
 							while(!numListOfUnclosedPath.isEmpty() ){
 								int numOfUnclosedPath=numListOfUnclosedPath.pop();
 								ff->push(numOfUnclosedPath);
 							}
 							path.ref(INFEASABLE_PATH_END, inst) = ff;
-						
-						 
+
+
 					}
 			numListOfUnclosedPath.clear();
 		}
@@ -1806,7 +1866,7 @@ void FlowFactLoader::scanXFun(xom::Element *element, ContextualPath& path) {
 	    currentCteNum=num;
 	    numOfEdgeIntoCurrentCte=nbE;
 	}
-	
+
 
 	// scan the content
 	scanXContent(element, path);
@@ -1878,10 +1938,10 @@ void FlowFactLoader::scanXCall(xom::Element *element, ContextualPath& path) {
 }
 
 
- 
-void  FlowFactLoader::getQualifierAnd(xom::Element * element, Inst *inst, int *nbPath, bool nextLoop, 
+
+void  FlowFactLoader::getQualifierAnd(xom::Element * element, Inst *inst, int *nbPath, bool nextLoop,
 ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
-	
+
 	for(int i = 0; i < element->getChildCount(); i++) {
 		xom::Node *child = element->getChild(i);
 		if(child->kind() == xom::Node::ELEMENT) {
@@ -1889,8 +1949,8 @@ ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
 			xom::String name = elt->getLocalName();
 			if(name == "loop")
 				getQualifierAnd(elt, inst, nbPath , true, path, infoLoop);
-			 
-			else if(name == "not-all") {		 				
+
+			else if(name == "not-all") {
 					*nbPath = * nbPath+1;
 					getQualifierAnd(elt, inst, nbPath , nextLoop, path, infoLoop);
 			}
@@ -1901,12 +1961,12 @@ ContextualPath& path,/*genstruct::*/Vector<LoopOfConflict>  &infoLoop  ){
 					infoLoop.add(info);
 					getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop);
 			}
-			else  getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop); 
+			else  getQualifierAnd(elt,inst, nbPath , nextLoop, path, infoLoop);
 		}
 	}
 }
 
- 
+
 
 // context version
 void FlowFactLoader::scanXState(xom::Element *element, ContextualPath& path) {
@@ -1995,19 +2055,19 @@ void FlowFactLoader::scanXLoop(xom::Element *element, ContextualPath& path) {
 	// find info loop du conflic
 	LockPtr <ListOfLoopConflict > aaa= path.ref(LOOP_OF_INFEASABLE_PATH_I, inst) ;
 	if (!aaa) 	aaa = new ListOfLoopConflict();
-	
+
 	getQualifierAnd(element,   inst , &nbPath, false, path , *aaa);
- 
-	if (aaa->length() > 0)path(LOOP_OF_INFEASABLE_PATH_I, inst) = aaa;  
+
+	if (aaa->length() > 0)path(LOOP_OF_INFEASABLE_PATH_I, inst) = aaa;
     int nb =containsNotALL	 (element);
-	if (nb>0) { 
+	if (nb>0) {
 		int nbE = numOfEdgeIntoCurrentCte;
 		int num = currentCteNum;
 		for (int j=0; j<nb;j++) this->onInfeasablePath( inst->address(),   path);
 	    currentCteNum=num;
 	    numOfEdgeIntoCurrentCte = nbE;
-		 
-	} 	
+
+	}
 	if (aaa->length() == 0) {
 		// get the information
 		Option<long> max = scanBound(element, "maxcount");
@@ -2015,7 +2075,7 @@ void FlowFactLoader::scanXLoop(xom::Element *element, ContextualPath& path) {
 		Option<long> min = scanBound(element, "mincount");
 		if(!max && !total)
 			warn(_ << "loop exists at " <<  addr << " but no bound at " << xline(element));
-			
+
 		onLoop(addr, (max ? *max : -1), (total ? *total : -1), (min ? *min : -1), path);
 	}
  	//END ADD
@@ -2215,20 +2275,20 @@ void FlowFactLoader::scanXContent(xom::Element *element, ContextualPath& path) {
 			else if(name == "function")
 				this->scanXFun(element, path);
 			else if(name == "state")
-				scanXState(element, path);	
-			else if(name == "not-all") {		 				
+				scanXState(element, path);
+			else if(name == "not-all") {
 					if  (intoConflictPath) {
 						onWarning(_ << " Error of ffx not all into not all: " << xline(element));
 						return;
 					}
-					else this->scanXNotAll(element, path);  
+					else this->scanXNotAll(element, path);
 			}
 			else if (name == "iteration")
-			{ 
+			{
 					this->scanXContent( element,   path);
 			}
-			else if(intoConflictPath&&name == "edge") 	{	 				
-					scanEdge(element, path);  
+			else if(intoConflictPath&&name == "edge") 	{
+					scanEdge(element, path);
 			}
 		}
 	}
@@ -2312,7 +2372,7 @@ MemArea FlowFactLoader::addressOf(const string& file, int line) {
  * Several properties with this identifier may be passed.
  * @ingroup ff
  */
-Identifier<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
+p::id<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
 
 
 /**
@@ -2321,7 +2381,7 @@ Identifier<Path> FLOW_FACTS_PATH("otawa::FLOW_FACTS_PATH", "");
  * Several properties with this identifier may be passed.
  * @ingroup ff
  */
-Identifier<xom::Element *> FLOW_FACTS_NODES("otawa::FLOW_FACTS_NODES");
+p::id<xom::Element *> FLOW_FACTS_NODES("otawa::FLOW_FACTS_NODES");
 
 
 /**
@@ -2358,7 +2418,7 @@ p::feature MKFF_PRESERVATION_FEATURE("otawa::MKFF_PRESERVATION_FEATURE", new Mak
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<bool> IS_RETURN("otawa::IS_RETURN", false);
+p::id<bool> IS_RETURN("otawa::IS_RETURN", false);
 
 
 /**
@@ -2369,7 +2429,7 @@ Identifier<bool> IS_RETURN("otawa::IS_RETURN", false);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
+p::id<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
 
 
 /**
@@ -2380,7 +2440,7 @@ Identifier<Inst::kind_t> ALT_KIND("otawa::ALT_KIND", 0);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<bool> NO_RETURN("otawa::NO_RETURN", false);
+p::id<bool> NO_RETURN("otawa::NO_RETURN", false);
 
 
 /**
@@ -2391,7 +2451,7 @@ Identifier<bool> NO_RETURN("otawa::NO_RETURN", false);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
+p::id<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
 
 
 /**
@@ -2401,8 +2461,8 @@ Identifier<int> MAX_ITERATION("otawa::MAX_ITERATION", -1);
  * @par Hooks
  * @li @ref Inst (@ref otawa::util::FlowFactLoader)
  */
-Identifier<dfa::State*> PROVIDED_STATE("otawa::PROVIDED_STATE", 0);
-Identifier<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
+p::id<dfa::State*> PROVIDED_STATE("otawa::PROVIDED_STATE", 0);
+p::id<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
 
 
 /**
@@ -2410,7 +2470,7 @@ Identifier<bool> EXIST_PROVIDED_STATE("otawa::EXISTPROVIDED_STATE", false);
  * fail is available.
  * @ingroup ff
  */
-Identifier<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
+p::id<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
 
 
 /**
@@ -2421,7 +2481,7 @@ Identifier<bool> FLOW_FACTS_MANDATORY("otawa::FLOW_FACTS_MANDATORY", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> NO_CALL("otawa::NO_CALL", false);
+p::id<bool> NO_CALL("otawa::NO_CALL", false);
 
 
 /**
@@ -2432,7 +2492,7 @@ Identifier<bool> NO_CALL("otawa::NO_CALL", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
+p::id<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
 
 
 /**
@@ -2443,7 +2503,7 @@ Identifier<bool> IGNORE_CONTROL("otawa::IGNORE_CONTROL", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
+p::id<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
 
 
 /**
@@ -2456,7 +2516,7 @@ Identifier<bool> IGNORE_SEQ("otawa::IGNORE_SEQ", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
+p::id<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
 
 
 /**
@@ -2464,12 +2524,12 @@ Identifier<Address> BRANCH_TARGET("otawa::BRANCH_TARGET", Address());
  * computation cannot computed. There is one property
  * with this identifier for each called target.
  * @par Features
- * @li @ref FLOW_fACTS_FEATURE
+ * @li @ref FLOW_FACTS_FEATURE
  * @par Hooks
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
+p::id<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
 
 
 /**
@@ -2481,7 +2541,7 @@ Identifier<Address> CALL_TARGET("otawa::CALL_TARGET", Address());
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<bool> PRESERVED("otawa::PRESERVED", false);
+p::id<bool> PRESERVED("otawa::PRESERVED", false);
 
 
 /**
@@ -2489,12 +2549,27 @@ Identifier<bool> PRESERVED("otawa::PRESERVED", false);
  * number of iterations.
  *
  * @par Features
- * @li @ref MKFF_PRESERVATION_FEATURE
+ * @li @ref FLOW_FACTS_FEATURE
  * @par Hooks
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
+p::id<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
+
+
+/**
+ * Put on the CFG that is the entry of a loop nest, it defines a bound
+ * on the number of times this function is called recursively.
+ *
+ * @par Features
+ * @li @ref FLOW_FACTS_FEATURE
+ *
+ * @par Hooks
+ * @li @ref CFG
+ * @li @ref Inst
+ * @ingroup ff
+ */
+p::id<int> RECURSE_BOUND("otawa::RECURSE_BOUND", -1);
 
 
 /**
@@ -2507,7 +2582,7 @@ Identifier<int> MIN_ITERATION("otawa::MIN_ITERATION", -1);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
+p::id<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
 
 
 /**
@@ -2522,7 +2597,7 @@ Identifier<int> TOTAL_ITERATION("otawa::TOTAL_ITERATION", -1);
  * @li @ref Symbol
  * @ingroup ff
  */
-Identifier<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
+p::id<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
 
 
 /**
@@ -2536,10 +2611,11 @@ Identifier<bool> IGNORE_ENTRY("otawa::IGNORE_ENTRY", false);
  * @li @ref Inst
  * @ingroup ff
  */
-Identifier<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
+p::id<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
+
 /**
  * Put on an infeasable path begining and end mark
- * 
+ *
  *
  * @par Features
  * @li @ref FLOW_FACTS_FEATURE
@@ -2551,7 +2627,7 @@ Identifier<Pair<Address, Address> > ACCESS_RANGE("otawa::ACCESS_RANGE");
 Identifier< LockPtr<ConflictOfPath  >> INFEASABLE_PATH("otawa::INFEASABLE_PATH",NULL);
 
 
-Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE_PATH_END", NULL);  
+Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE_PATH_END", NULL);
  /** Put on an infeasable path loop
  * Mark a loop that contains or is into an path constrain
  *
@@ -2563,12 +2639,12 @@ Identifier<  LockPtr<ListOfEndConflict> > INFEASABLE_PATH_END("otawa::INFEASABLE
  * @ingroup ff
  */
 
- 
+
 Identifier <LockPtr <ListOfLoopConflict > >    LOOP_OF_INFEASABLE_PATH_I ("otawa::LOOP_OF_INFEASABLE_PATH_I", NULL) ;
- 
+
 /**
  * Put on an infeasable path edge
- * Mark a edge that  is into an path constrain  
+ * Mark a edge that  is into an path constrain
  *
  * @par Features
  * @li @ref FLOW_FACTS_FEATURE

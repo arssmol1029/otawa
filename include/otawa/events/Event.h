@@ -46,10 +46,10 @@ public:
 
 	typedef enum kind_t {
 		NONE = 0,
-		FETCH = 1,	// no argument
-		MEM = 2,	// no argument
-		BRANCH = 3,	// no argument
-		CUSTOM = 4,	// unit argument
+		FETCH = 1,		// no argument
+		MEM = 2,		// no argument
+		BRANCH = 3,		// no argument
+		CUSTOM = 4		// unit argument
 	} kind_t;
 
 	typedef enum occurrence_t {

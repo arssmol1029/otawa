@@ -54,12 +54,17 @@ static Identifier<bool> MARKER("", false);
 VarTextDecoder VarTextDecoder::_;
 
 
+///
+p::declare VarTextDecoder::reg = p::init("otawa::VarTextDecoder", Version(1, 1, 0))
+	.make<VarTextDecoder>()
+	.provide(DECODED_TEXT);
+
+
 /**
  * Constructor.
  */
-VarTextDecoder::VarTextDecoder(void)
-: Processor("otawa::VarTextDecoder", Version(1, 0, 0)) {
-	provide(DECODED_TEXT);
+VarTextDecoder::VarTextDecoder(p::declare& r)
+: Processor(r) {
 }
 
 

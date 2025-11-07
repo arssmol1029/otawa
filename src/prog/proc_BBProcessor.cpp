@@ -20,6 +20,8 @@
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include <elm/io/ansi.h>
+
 #include <otawa/proc/BBProcessor.h>
 #include <otawa/cfg/CFG.h>
 #include <otawa/cfg/features.h>
@@ -37,23 +39,6 @@ namespace otawa {
 
 
 /**
- * Build a new basic block processor.
- */
-BBProcessor::BBProcessor(void) {
-}
-
-
-/**
- * Buid a new named basic block processor.
- * @param name		Processor name.
- * @param version	Processor version.
- */
-BBProcessor::BBProcessor(cstring name, elm::Version version)
-: CFGProcessor(name, version) {
-}
-
-
-/**
  * @fn void BBProcessor::processBB(FrameWork *fw, CFG *cfg, BasicBlock *bb);
  * Perform the work of the given basic block.
  * @param fw	Container framework.
@@ -68,7 +53,7 @@ BBProcessor::BBProcessor(cstring name, elm::Version version)
 void BBProcessor::processCFG(WorkSpace *fw, CFG *cfg) {
 	for(CFG::BlockIter bb = cfg->blocks(); bb(); bb++) {
 		if(logFor(LOG_BB))
-			log << "\t\tprocess " << *bb << io::endl;
+			log << io::BOLD << "\t\tprocess " << *bb << io::PLAIN << io::endl;
 		processBB(fw, cfg, *bb);
 	}
 }
@@ -126,7 +111,7 @@ void BBProcessor::dumpBB(Block *v, io::Output& out) {
 ///
 void BBProcessor::dumpCFG(CFG *g, io::Output& out) {
 	for(auto v: *g) {
-		out << "\t" << v << io::endl;
+		out << io::BOLD << "\t" << v << io::PLAIN << io::endl;
 		dumpBB(v, out);
 	}
 }

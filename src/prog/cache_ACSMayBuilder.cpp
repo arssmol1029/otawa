@@ -40,14 +40,16 @@
 #include <otawa/dfa/hai/UnrollingListener.h>
 #include <otawa/dfa/hai/DefaultListener.h>
 
+#include <otawa/cache/cat2/CAT2ConstraintBuilder.h>
+#include <otawa/cache/cat2/CAT2Builder.h>
+#include <otawa/cache/cat2/CAT2NCBuilder.h>
+#include <otawa/cache/cat2/LinkedBlocksDetector.h>
+
 using namespace otawa;
 using namespace otawa::ilp;
 using namespace otawa::ipet;
 using namespace elm;
 using namespace dfa::hai;
-
-
-
 
 namespace otawa {
 
