@@ -27,6 +27,7 @@
 #include <otawa/cfg/features.h>
 #include <otawa/ilp/System.h>
 #include <otawa/ipet/IPET.h>
+#include <otawa/proc/features.h>
 #include <otawa/script/Script.h>
 #include <otawa/stats/StatInfo.h>
 #include <otawa/util/BBRatioDisplayer.h>
@@ -203,7 +204,14 @@ protected:
 		TASK_ENTRY(props) = entry;
 		script::PATH(props) = path;
 		script::Script *scr = new script::Script();
+		sys::StopWatch run_time;
+		run_time.start();
 		workspace()->run(scr, props);
+		run_time.stop();
+
+		// display global stats
+		if(GLOBAL_STATS(props))
+			cerr << "script/run-time: " << run_time.delay() << io::endl;
 
 		// process the list option
 		if(list) {
