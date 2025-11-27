@@ -27,24 +27,45 @@
 #include <otawa/base.h>
 #include <otawa/prop/PropList.h>
 
+namespace elm { namespace sys { class Plugger; } }
+
 namespace otawa {
 
+#define OTAWA_PLUGIN_HOOK	otawa_hook
+#define OTAWA_PLUGIN_NAME	"otawa_hook"
+#define OTAWA_PLUGIN_VERS	"1.0.0"
+
+class NamedObject {
+	friend class elm::Initializer<NamedObject>;
+public:
+	NamedObject();
+	explicit NamedObject(const string& name);
+	virtual ~NamedObject();
+	inline const string name(void) const { return _name; }
+	static NamedObject *find(const string& name);
+	static NamedObject *getPluginObject(string name);
+private:
+	static void initPaths(void);
+	void initialize();
+	string _name;
+	static sys::Plugger plugger;
+};
+
+
 // Identifier class
-class AbstractIdentifier: public PropList, public rtti::Object {
-	friend class elm::Initializer<AbstractIdentifier>;
+class AbstractIdentifier: public NamedObject, public PropList, public rtti::Object {
 
 public:
 	static rtti::Class<AbstractIdentifier> __type;
 	const rtti::Type& getType(void) const override;
 
-	static AbstractIdentifier *find(const string& name);
+	//static AbstractIdentifier *find(const string& name);
 
-	AbstractIdentifier(void);
-	AbstractIdentifier(cstring name);
+	AbstractIdentifier();
+	explicit AbstractIdentifier(cstring name);
 	AbstractIdentifier(cstring name, const PropList& props);
 	virtual ~AbstractIdentifier(void);
 
-	inline const string name(void) const { return nam; }
 	void print(elm::io::Output& out) const;
 
 	virtual void print(elm::io::Output& output, const Property *prop) const;
@@ -71,8 +92,7 @@ protected:
 	void initProps(const PropList& props);
 
 private:
-	string nam;
-	void initialize(void);
+	//string nam;
 };
 
 

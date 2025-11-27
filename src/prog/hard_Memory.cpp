@@ -187,6 +187,12 @@ Bank::Bank(cstring name, Address address, size_t size):
 { }
 
 
+///
+const string &Bank::getName() const {
+	return _name;
+}
+
+
 /**
  */
 Bank::~Bank(void) {

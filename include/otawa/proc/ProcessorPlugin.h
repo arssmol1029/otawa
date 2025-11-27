@@ -51,6 +51,7 @@ public:
 	static Processor *getProcessor(string name);
 	static AbstractFeature *getFeature(string name);
 	static AbstractIdentifier *getIdentifier(string name);
+	static NamedObject *getNamedObject(string name);
 	static void setErrorHandler(ErrorHandler *error_handler);
 	static ErrorHandler *getErrorHandler(void);
 

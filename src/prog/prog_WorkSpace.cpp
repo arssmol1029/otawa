@@ -701,7 +701,7 @@ bool WorkSpace::provides(const AbstractFeature& feature) {
  * @return		True if the feature is available, false else.
  */
 bool WorkSpace::provides(cstring name) {
-	AbstractIdentifier *id = AbstractIdentifier::find(name);
+	AbstractIdentifier *id = dynamic_cast<AbstractIdentifier *>(NamedObject::find(name));
 	if(id == nullptr || !p::is_feature(id))
 		return false;
 	else

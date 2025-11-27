@@ -193,6 +193,13 @@ else()
 endif()
 
 
+# Look for Python
+find_package(Python3)
+if(NOT Python3_FOUND)
+	message(FATAL_ERROR "Python v3 not found!")
+endif()
+
+
 # look for system view
 if(UNIX)
 	find_program(XDG_OPEN "xdg-open")

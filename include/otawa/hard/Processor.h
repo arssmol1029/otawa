@@ -30,6 +30,7 @@
 #include <otawa/hard/features.h>
 #include <otawa/prog/Inst.h>
 #include <otawa/prog/Manager.h>
+#include "Component.h"
 
 namespace otawa {
 
@@ -363,7 +364,7 @@ Output& operator<<(Output& out, const Step& step);
 
 
 // Processor class
-class Processor: public AbstractIdentifier {
+class Processor: public Component {
 	friend class ProcessorProcessor;
 	SERIALIZABLE(otawa::hard::Processor,
 		FIELD(arch) &
@@ -392,8 +393,10 @@ public:
 		inline Make& add(Resource *q) { resources.add(q); return *this; }
 		inline Make& add(Resource& q) { resources.add(&q); return *this; }
 		inline Make& add(Queue::Make& m) { resources.add(new Queue(m)); return *this; }
+		inline Make& publicName(cstring name) { _public_name = name; return *this; }
 	private:
 		string _arch, _model, _builder;
+		cstring _public_name;
 		t::uint64 _frequency;
 		Vector<Stage *> stages;
 		Vector<Queue *> queues;
@@ -429,6 +432,8 @@ public:
 
 	inline void __serial_complete() { init(); }
 
+	const string &getName() const override;
+
 protected:
 	inline Process *process(void) const { return _process; }
     // FIXME temporal fix for derived class to get correct component index
@@ -446,6 +451,7 @@ private:
 	Process *_process;
 	hard::Platform *_pf;
 	int _unit_count;
+	string _name;
 };
 
 

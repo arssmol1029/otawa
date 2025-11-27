@@ -528,7 +528,7 @@ Dispatch::~Dispatch(void)
 /**
  */
 Processor::Processor()
-:	AbstractIdentifier(""),
+:	Component(""),
 	frequency(0),
 	_process(nullptr),
 	_pf(nullptr),
@@ -541,14 +541,15 @@ Processor::Processor()
  * Build a processor using a processor builder.
  */
 Processor::Processor(const Make& m, cstring name)
-: AbstractIdentifier(name),
-  arch(m._arch),
-  model(m._model),
-  builder(m._builder),
-  frequency(m._frequency),
-  _process(nullptr),
-  _pf(m.pf),
-	_unit_count(0)
+:	Component(name),
+	arch(m._arch),
+	model(m._model),
+	builder(m._builder),
+	frequency(m._frequency),
+	_process(nullptr),
+	_pf(m.pf),
+	_unit_count(0),
+	_name(name)
 {
 	if(m.stages) {
 		stages = AllocArray<Stage *>(m.stages.length());
@@ -572,6 +573,13 @@ Processor::Processor(const Make& m, cstring name)
  */
 Processor::~Processor(void) {
 }
+
+
+///
+const string &Processor::getName() const {
+	return _name;
+}
+
 
 /**
  * @fn int Processor::unitCount() const;
@@ -827,7 +835,8 @@ protected:
 
 		// processor from OTAWA names
 		else if(id) {
-			hard::Processor *orig = static_cast<hard::Processor *>(ProcessorPlugin::getIdentifier(id.toCString()));
+			//hard::Processor *orig = static_cast<hard::Processor *>(NamedObject::getPluginObject(id));
+			auto orig = static_cast<hard::Processor *>(ProcessorPlugin::getNamedObject(id));
 			if(!orig)
 				throw ProcessorException(*this, _ << "cannot find processor named " << id);
 			if(logFor(LOG_DEPS))

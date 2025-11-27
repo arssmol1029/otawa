@@ -32,6 +32,8 @@
 
 #include <otawa/hard/features.h>
 #include <otawa/prog/Manager.h>
+#include "Component.h"
+
 
 namespace elm { namespace xom { class Element; } }
 
@@ -84,7 +86,7 @@ private:
 
 // Bank class
 class Bus;
-class Bank {
+class Bank: public Component {
 public:
 	typedef enum type_t {
 		NONE = 0,
@@ -114,6 +116,8 @@ public:
 	Bank(void);
 	Bank(cstring name, Address address, size_t size);
 	virtual ~Bank(void);
+
+	const string &getName() const override;
 
 	inline const string& name() const { return _name; }
 	inline const Address& address(void) const { return _address; }

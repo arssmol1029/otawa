@@ -247,7 +247,7 @@ This section has listed the main primitives used to handle properties. The follo
  * @return				Allocated identifier code.
  */
 const AbstractIdentifier *Property::getID(elm::CString name) {
-	return AbstractIdentifier::find(name);
+	return dynamic_cast<AbstractIdentifier *>(NamedObject::find(name));
 }
 
 

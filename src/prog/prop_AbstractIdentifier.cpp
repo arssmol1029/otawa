@@ -20,8 +20,10 @@
 #include <elm/io.h>
 #include <elm/data/HashMap.h>
 #include <elm/util/Initializer.h>
+#include <elm/sys/Plugger.h>
 
 #include <otawa/prop/info.h>
+#include <otawa/prog/Manager.h>
 #include "../../include/otawa/prop.h"
 
 using namespace elm;
@@ -63,10 +65,119 @@ StringConversionException::StringConversionException()
 static class Init {
 public:
 	Init(void): init(false) { init.startup(); }
-	HashMap<String, AbstractIdentifier *> map;
-	Initializer<AbstractIdentifier> init;
+	HashMap<string, NamedObject *> map;
+	Initializer<NamedObject> init;
 	Initializer<p::abstract_alias> aliases;
 } ids;
+
+
+/**
+ * @class NamedObject
+ * Base class of objects that can be retrieved by name.
+ * @ingroup prop
+ */
+
+/**
+ * Anonymous named object.
+ */
+NamedObject::NamedObject() {}
+
+/**
+ * A named object with the provided name. It is automatically added to the map
+ * of named objects.
+ */
+NamedObject::NamedObject(const string& name): _name(name) {
+	if(name)
+		ids.init.record(this);
+}
+
+///
+NamedObject::~NamedObject() {
+}
+
+/**
+ * Find a named object by its name.
+ * @param name	Name of looked object.
+ * @return		Found object or null.
+ */
+NamedObject *NamedObject::find(const string& name) {
+	return ids.map.get(name, 0);
+}
+
+
+/**
+ * For internal use only.
+ */
+void NamedObject::initialize() {
+	ASSERT(_name != "");
+	TRACE("initialize(" << (void *)this << ", " << _name << ")");
+	if(ids.map.get(_name)) {
+		cerr << "FATAL ERROR: identifier \"" << _name << "\" defined multiple times." << io::endl;
+		throw DuplicateIdentifierException(_name);
+	}
+	ids.map.add(_name, this);
+}
+
+
+/**
+ * Get a named object from a plug-in.
+ * @param name	Name of the object.
+ * @return		Found object or null.
+ */
+NamedObject *NamedObject::getPluginObject(string name) {
+	auto res = find(name);
+	if(!res) {
+		initPaths();
+		plugger.setVerbose(true);
+
+		// build the plug-in path
+		StringBuffer buf;
+		int start = 0, end = name.indexOf("::");
+		while(end > -1) {
+			buf << name.substring(start, end - start) << '/';
+			start = end + 2;
+			end = name.indexOf("::", start);
+		}
+		buf << name.substring(start);
+		auto cname = buf.toString();
+
+		// iterates on components
+		while(true) {
+			int pos = cname.lastIndexOf('/');
+			auto *plugin = plugger.plug(cname);
+			if(plugin) {
+				cerr << "INFO: plugged " << plugin->name() << " (" << plugin->path() << ")" << io::endl;
+				break;
+			}
+			if(pos < 0) {
+				cerr << "ERROR: " << "cannot resolve " << name << io::endl;
+				break;
+			}
+			cname = cname.substring(0, pos);
+		}
+
+		// get the final symbol
+		res = find(name);
+	}
+	return res;
+}
+
+/**
+ * Initialize the paths used to retrieve plug-ins.
+ */
+void NamedObject::initPaths() {
+	static bool initialized = false;
+	if(initialized)
+		return;
+	initialized = true;
+	plugger.resetPaths();
+	plugger.addPath(sys::Path::current() / ".otawa");
+	plugger.addPath(sys::Path::home().append(".otawa"));
+	plugger.addPath(MANAGER.prefixPath() / "lib/otawa");
+}
+
+///
+sys::Plugger NamedObject::plugger(OTAWA_PLUGIN_NAME, OTAWA_PLUGIN_VERS);
 
 
 /**
@@ -102,16 +213,15 @@ public:
  * @param name	Name of the looked identifier.
  * @return	Found identifier or null.
  */
-AbstractIdentifier *AbstractIdentifier::find(const string& name) {
+/*AbstractIdentifier *AbstractIdentifier::find(const string& name) {
 	return ids.map.get(name, 0);
-}
+}*/
 
 
 /**
  * Build an anonymous identifier.
  */
-AbstractIdentifier::AbstractIdentifier(void)
-:	nam("") {
+AbstractIdentifier::AbstractIdentifier() {
 }
 
 
@@ -122,10 +232,7 @@ AbstractIdentifier::AbstractIdentifier(void)
  * @param name		Name of the identifier.
  * @param parent	Parent namespace.
  */
-AbstractIdentifier::AbstractIdentifier(cstring name)
-:	nam(name) {
-	if(name)
-		ids.init.record(this);
+AbstractIdentifier::AbstractIdentifier(cstring name): NamedObject(name) {
 }
 
 
@@ -139,10 +246,8 @@ AbstractIdentifier::AbstractIdentifier(cstring name)
  * @param args		Arguments to derive identifier properties.
  */
 AbstractIdentifier::AbstractIdentifier(cstring name, Property *prop, VarArg& args)
-: nam(name) {
+: NamedObject(name) {
 	initProps(prop, args);
-	if(name)
-		ids.init.record(this);
 }
 
 
@@ -154,10 +259,8 @@ AbstractIdentifier::AbstractIdentifier(cstring name, Property *prop, VarArg& arg
  * @param props	Configuration properties.
  */
 AbstractIdentifier::AbstractIdentifier(cstring name, const PropList& props)
-: nam(name) {
+: NamedObject(name) {
 	initProps(props);
-	if(name)
-		ids.init.record(this);
 }
 
 
@@ -198,8 +301,9 @@ void AbstractIdentifier::initProps(Property *prop, VarArg& args) {
  */
 void AbstractIdentifier::initProps(const PropList& props) {
 	cstring new_name = IDENTIFIER_ID(props);
-	if(new_name)
-		nam = new_name;
+	ASSERT(new_name == "");
+	/*if(new_name)
+		nam = new_name;*/
 }
 
 
@@ -216,8 +320,8 @@ void AbstractIdentifier::initProps(const PropList& props) {
  */
 void AbstractIdentifier::print(elm::io::Output& out) const {
 	out << "ID(";
-	if(nam)
-		out << nam;
+	if(name())
+		out << name();
 	else
 		out << (void *)this;
 	out << ')';
@@ -277,20 +381,6 @@ const Type& AbstractIdentifier::type(void) const {
  */
 void AbstractIdentifier::fromString(PropList& props, const string& str) const {
 	throw StringConversionException();
-}
-
-
-/**
- * For internal use only.
- */
-void AbstractIdentifier::initialize(void) {
-	TRACE("initialize(" << (void *)this << ", " << nam << ")");
-	if(ids.map.get(nam)) {
-		cerr << "FATAL ERROR: identifier \"" << nam << "\" defined multiple times.";
-		String _(nam);
-		throw DuplicateIdentifierException(_);
-	}
-	ids.map.add(nam, this);
 }
 
 

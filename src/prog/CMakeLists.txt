@@ -155,8 +155,9 @@ set(libotawa_SOURCES
 	"script_Script.cpp"
 
 #    hardware module
-	"hard_Dumper.cpp"
+	"hard_Component.cpp"
 	"hard_BHT.cpp"
+	"hard_Dumper.cpp"
 	"hard_Processor.cpp"
 	"hardware_Cache.cpp"
 	"hardware_CacheConfiguration.cpp"
@@ -221,7 +222,7 @@ set(libotawa_SOURCES
 	"sim_TrivialSimulator.cpp"
 	"sim_Driver.cpp"
 	"sim_BasicBlockDriver.cpp"
-	
+
 #	tsim module
 	"BBTimeSimulator.cpp"
 

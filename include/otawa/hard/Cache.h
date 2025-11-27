@@ -26,11 +26,12 @@
 #include <elm/serial2/macros.h>
 #include <elm/data/Vector.h>
 #include <otawa/base.h>
+#include "Component.h"
 
 namespace otawa { namespace hard {
-	
+
 // Cache class
-class Cache {
+class Cache: public Component {
 public:
 	typedef enum replace_policy_t {
 		NONE = 0,
@@ -41,12 +42,12 @@ public:
 		PLRU = 5,
 		MRU = 6
 	} replace_policy_t;
-	
+
 	typedef enum write_policy_t {
 		WRITE_THROUGH = 0,
 		WRITE_BACK= 1
 	} write_policity_t;
-	
+
 	typedef struct info_t {
 		int access_time;
 		int miss_penalty;
@@ -85,10 +86,12 @@ private:
 
 public:
 
-	Cache(void);
+	Cache();
 	Cache(const Cache& cache, const Cache *next = 0);
 	virtual ~Cache(void);
-	
+
+	const string& getName() const override;
+
 	// Simple accessors
 	inline const Cache *nextLevel(void) const  { return _next; }
 	inline ot::size cacheSize(void) const { return 1 << (blockBits() + rowBits() + wayBits()); }
@@ -105,7 +108,7 @@ public:
 	inline int writeBufferSize(void) const { return _info.write_buffer_size; }
 	inline int readPortSize(void) const { return _info.read_port_size; }
 	inline int writePortSize(void) const { return _info.write_port_size; }
-	
+
 	// Low-level information
 	inline int blockBits(void) const { return _info.block_bits; }
 	inline int setBits(void) const { return _info.row_bits; }
@@ -115,7 +118,7 @@ public:
 	inline ot::mask blockMask(void) const { return blockSize() - 1; }
 	inline ot::mask setMask(void) const { return (rowCount() - 1) << blockBits(); }
 	inline ot::mask tagMask(void) const { return ~(lineMask() | blockMask()); }
-	
+
 	// Address decomposition
 	inline offset_t offset(Address addr) const { return ot::mask(addr.offset()) & blockMask(); }
 	inline set_t set(Address addr) const { return (ot::mask(addr.offset()) & lineMask()) >> blockBits(); }
@@ -132,7 +135,7 @@ public:
 		{ l = block(round(l)); h = block(round(h));
         if (h >= l) return h - l;
         else return cacheSize()- (l - h); }
-	
+
 	// Modifiers
 	void setAccessTime(int access_time);
 	void setMissPenalty(int miss_penalty);

@@ -255,10 +255,24 @@ AbstractFeature *ProcessorPlugin::getFeature(string name) {
  * @return		Found identifier or null.
  */
 AbstractIdentifier *ProcessorPlugin::getIdentifier(string name) {
-	AbstractIdentifier *id = AbstractIdentifier::find(name);
+	AbstractIdentifier *id = dynamic_cast<AbstractIdentifier *>(NamedObject::find(name));
 	if(!id && get(name))
-		id = AbstractIdentifier::find(name);
+		id = dynamic_cast<AbstractIdentifier *>(NamedObject::find(name));
 	return id;
+}
+
+
+/**
+ * Find a named object by its name possibly loading a plugin
+ * to get it.
+ * @param name	Name of the object.
+ * @return		Found object or null.
+ */
+NamedObject *ProcessorPlugin::getNamedObject(string name) {
+	auto obj = NamedObject::find(name);
+	if(!obj && get(name))
+		obj = NamedObject::find(name);
+	return obj;
 }
 
 

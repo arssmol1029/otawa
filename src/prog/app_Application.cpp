@@ -379,7 +379,7 @@ void Application::run() {
 			string val = arg.substring(p + 1);
 
 			// find the identifier
-			AbstractIdentifier *id = AbstractIdentifier::find(name);
+			AbstractIdentifier *id = dynamic_cast<AbstractIdentifier *>(NamedObject::find(name));
 			if(!id) {
 				id = ProcessorPlugin::getIdentifier(name.toCString());
 				if(!id) {

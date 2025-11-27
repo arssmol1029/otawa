@@ -44,7 +44,8 @@ Cache::Cache(void): _next(0) {
 
 /**
  */
-Cache::Cache(const Cache& cache, const Cache *next): _info(cache._info), _next(next) {
+Cache::Cache(const Cache& cache, const Cache *next)
+: _info(cache._info), _next(next) {
 
 }
 
@@ -62,6 +63,10 @@ Cache::~Cache(void) {
  * @param next	Next level of cache (may be null).
  * @deprecated	Use setXXX() methods instead.
  */
+
+
+///
+const string& Cache::getName() const { static const string empty; return empty; }
 
 
 /**
@@ -150,7 +155,7 @@ Cache::~Cache(void) {
 
 
 /**
- * @fn mask_t Cache::blockMask(void) const; 
+ * @fn mask_t Cache::blockMask(void) const;
  * Mask for selecting the address of a byte in a block in a memory address.
  * @return	Byte address mask in the block.
  */
@@ -234,7 +239,7 @@ Cache::~Cache(void) {
  * @fn int Cache::wayBits(void) const;
  * Get the number of bits to count the ways in set associative cache. This value
  * is 1 for direct-mapped cache.
- * @return	Way count bits.	
+ * @return	Way count bits.
  */
 
 
