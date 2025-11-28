@@ -1140,6 +1140,26 @@ void FlowFactLoader::onSetInlining(Address address, bool policy, const Contextua
 
 
 /**
+ * Set an property using flow facts.
+ * @param addr		Address of the instruction.
+ * @param id		Property identifier (may be dynamic).
+ * @param val		Value of the property as a string.
+ */
+void FlowFactLoader::onPropSet(Address addr, const string& id, const string& val) {
+	Inst *inst = _fw->process()->findInstAt(addr);
+	if(!inst)
+		onError(_ << " no instruction at  " << addr << ".");
+	auto obj = NamedObject::find(id);
+	if(!obj)
+		onError(_ << "cannot find property " << id);
+	auto act_id = dynamic_cast<AbstractIdentifier *>(obj);
+	if(!act_id)
+		onError(_ << "named object " << id << " is not a property!");
+	act_id->fromString(*inst, val);
+}
+
+
+/**
  * Called for the F4 production: "preserver ADDRESS".
  * @param address	Address of instruction to preserve.
  * @throw ProcessorException	If the instruction cannot be found.

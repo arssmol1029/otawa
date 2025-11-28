@@ -93,6 +93,7 @@ otawa::Address checked_add(otawa::Address a, elm::t::int32 off) {
 %token KW_RECURSE
 %token KW_REG
 %token KW_SEQ
+%token KW_SET
 %token KW_TO
 %token KW_TOTAL
 %token LOOP
@@ -189,6 +190,8 @@ command:
 		{ loader->onMemSet(*$3, $2, *$5); delete $3; delete $5; }
 |	KW_LIBRARY ';'
 		{ }
+|	KW_SET '@' full_address STRING '=' STRING ';'
+		{ loader->onPropSet(*$3, *$4, *$6); delete $3; delete $4; delete $6; }
 ;
 
 counts:

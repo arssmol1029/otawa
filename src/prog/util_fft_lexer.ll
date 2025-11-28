@@ -92,6 +92,7 @@ SYM [?;,+-/:@=\[\]()]
 "register"		return KW_REG;
 "return"		return RETURN;
 "seq"			return KW_SEQ;
+"set"			return KW_SET;
 "to"			return KW_TO;
 "total"			return KW_TOTAL;
 "uint8"			util_fft_lval.type = &otawa::Type::uint8_type; return TYPE;
