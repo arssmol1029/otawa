@@ -1338,6 +1338,7 @@ void FFOutput::processCFG(WorkSpace *ws, CFG *cfg) {
  * @param cfg The current working CFG
  */
 void FFOutput::scanTargets(CFG *cfg) {
+#	if 0			// disabled for now
 	for(CFG::BlockIter bi = cfg->blocks(); bi(); bi++) {
 
 		// only treats BB
@@ -1346,6 +1347,7 @@ void FFOutput::scanTargets(CFG *cfg) {
 
 		BasicBlock* bb = bi->toBasic();
 		Inst* lastInst = bb->last();
+
 
 		if(BRANCH_TARGET(lastInst).exists()) {
 			Vector<Address> va;
@@ -1382,6 +1384,7 @@ void FFOutput::scanTargets(CFG *cfg) {
 			_printer.printMultiCall(out, cfg, lastInst, &va);
 		}
 	}
+#	endif
 }
 
 /**
