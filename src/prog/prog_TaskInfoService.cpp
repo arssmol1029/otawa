@@ -58,7 +58,7 @@ TaskInfo::~TaskInfo() {}
  * Get the task entry name.
  * @return Task entry name.
  */
-	
+
 
 ///
 class TaskInfoService: public Processor, public TaskInfo {
@@ -72,7 +72,7 @@ public:
 		else
 			return nullptr;
 	}
-	
+
 	Path workDirectory() override {
 
 		// if needed, compute the working directory name
@@ -83,13 +83,13 @@ public:
 			auto pd = p.dirPart();
 			work_dir = pd / (pn + "-otawa") / task_name;
 		}
-		
+
 		// if needed, make the directory
 		if(work_dir.exists()) {
 			if(!work_dir.isDir())
 				throw otawa::Exception(_ << "file " << work_dir << " and is not a directory!");
 		}
-		else 
+		else
 			try {
 				sys::System::makeDirs(work_dir);
 			}
@@ -99,51 +99,57 @@ public:
 		// return it at end
 		return work_dir;
 	}
-	
+
 	Inst *entryInst() override {
 		return entry_inst;
 	}
-	
+
 	string entryName() override {
 		return entry_name;
 	}
 
 protected:
-	
+
 	void configure(const PropList& props) override {
 		Processor::configure(props);
 		entry_addr = TASK_ADDRESS(props);
 		entry_name = TASK_ENTRY(props);
 	}
-	
+
 	void processWorkSpace(WorkSpace *ws) override {
 
 		// address case
 		if(!entry_addr.isNull()) {
+			if(logFor(LOG_CFG))
+				log << "\tentry address = " << entry_addr << io::endl;
 			entry_inst = ws->process()->findInstAt(entry_addr);
 			if(entry_inst == nullptr)
 				throw ProcessorException(*this,
 					_ << "entry instruction at " << entry_addr << "cannot be found!");
 			entry_name = LABEL_FEATURE.get(workspace())->labelFor(entry_inst);
 		}
-		
+
 		// name case
 		else {
+			if(logFor(LOG_CFG))
+				log << "\tentry label = " << entry_name << io::endl;
 			entry_inst = workspace()->process()->findInstAt(entry_name);
 			if(entry_inst == nullptr)
 				throw ProcessorException(*this,
 					_ << "entry instruction at " << entry_name << "cannot be found!");
 			entry_addr = entry_inst->address();
+			if(logFor(LOG_CFG))
+				log << "\tentry at " << entry_addr << io::endl;
 		}
 	}
-	
+
 private:
 	Address entry_addr;
 	string entry_name;
 	Inst *entry_inst = nullptr;
 	string task_name;
 	Path work_dir;
-};	
+};
 
 
 ///
@@ -153,21 +159,21 @@ p::declare TaskInfoService::reg =
 	.provide(TASK_INFO_FEATURE)
 	.make<TaskInfoService>();
 
-	
+
 /**
  * Feature providing several information about the current task including
  * task entry address, task entry name, working directory, etc.
- * 
+ *
  * Configuration properties:
  * * @ref TASK_ENTRY
  * * @ref TASK_ADDRESS
- * 
+ *
  * @ingroup prog
  */
 p::interfaced_feature<TaskInfo> TASK_INFO_FEATURE(
 	"otawa::TASK_INFO_FEATURE",
 	p::make<TaskInfoService>());
-	
+
 }	// otawa
 
 

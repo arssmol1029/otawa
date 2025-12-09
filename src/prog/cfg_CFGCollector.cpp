@@ -197,6 +197,8 @@ p::declare CFGCollector::reg = p::init("otawa::CFGCollector", Version(2, 2, 0))
 void CFGCollector::setup(WorkSpace *ws) {
 	CFGProvider::setup(ws);
 	added_cfgs[0] = TASK_INFO_FEATURE.get(ws)->entryInst()->address();
+	if(logFor(LOG_CFG))
+		log << "\tentry @ " << added_cfgs[0] << io::endl;
 
 	// find address of label
 	for(int i = 0; i < added_funs.count(); i++) {
@@ -232,7 +234,7 @@ void CFGCollector::processWorkSpace(WorkSpace *ws) {
 		coll->add(g);
 	}
 	setCollection(coll);
-	
+
 	// if needed, set task name to the workspace
 	if(ws->name() == "")
 		ws->name(coll->entry()->name());
