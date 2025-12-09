@@ -86,9 +86,13 @@ protected:
 
 	void processWorkSpace(WorkSpace *ws) override {
 		for(Process::FileIter file(ws->process()); file(); file++)
-			for(File::SymIter sym(*file); sym(); sym++)
+			for(File::SymIter sym(*file); sym(); sym++) {
+				if(logFor(LOG_INST))
+					log << "\tlabel " << sym->name() << " @ " << sym->address() << io::endl;
 				switch(sym->kind()) {
 				case Symbol::FUNCTION: {
+						if(logFor(LOG_INST))
+							log << "\tfunction!" << io::endl;
 						Inst *i = ws->process()->findInstAt(sym->address());
 						if(i) {
 							FUNCTION_LABEL(i) = sym->name();
@@ -102,6 +106,7 @@ protected:
 							try {
 								Inst *i = ws->process()->findInstAt(sym->address());
 								if(i) {
+									log << "\tcode!" << io::endl;
 									LABEL(i) = sym->name();
 									SYMBOL(i).add(*sym);
 								}
@@ -115,6 +120,7 @@ protected:
 				default:
 					break;
 				}
+			}
 	}
 
 };
