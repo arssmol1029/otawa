@@ -86,6 +86,8 @@ public:
 	void dumpLPSolve(elm::io::OutStream& out = elm::io::out);
 	void dumpCPlex(elm::io::OutStream& out = elm::io::out);
 	void dumpMOSEK(elm::io::OutStream& out = elm::io::out);
+	virtual ilp::format_t defaultFormat() const;
+	virtual cstring formatExt(format_t format = DEFAULT) const;
 
 	class ConstIterator: public dyndata::Iter<Constraint *> {
 	public:

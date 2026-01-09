@@ -139,15 +139,15 @@ public:
 		"H. Cassé <casse@irit.fr>",
 		"Copyright (c) IRIT - UPS <casse@irit.fr>"
 	),
-	params			(ListOption<string>		::Make(*this).cmd("-p")			.cmd("--param").description("parameter passed to the script").argDescription("IDENTIFIER=VALUE")),
-	script			(ValueOption<string>	::Make(*this).cmd("-s")			.cmd("--script").description("script used to compute WCET").argDescription("PATH")),
-	ilp_dump		(SwitchOption			::Make(*this).cmd("-i")			.cmd("--dump-ilp").description("dump ILP system to standard output")),
+	params			(ListOption<string>::Make(*this).cmd("-p")			.cmd("--param").description("parameter passed to the script").argDescription("IDENTIFIER=VALUE")),
+	script			(ValueOption<string>::Make(*this).cmd("-s")			.cmd("--script").description("script used to compute WCET").argDescription("PATH")),
+	ilp_dump		(SwitchOption::Make(*this).cmd("-i")			.cmd("--dump-ilp").description("dump ILP system to standard output")),
 	ilp_display		(make_switch().cmd("--display-ilp").help("display ILP as a pretty HTML file")),
-	list			(SwitchOption			::Make(*this).cmd("--list")		.cmd("-l").description("list configuration items")),
-	timed			(SwitchOption			::Make(*this).cmd("--timed")	.cmd("-t").description("display computation")),
-	display_stats	(SwitchOption			::Make(*this).cmd("-S")			.cmd("--display-stats").description("display statistics")),
-	//detailed_stats	(SwitchOption			::Make(*this).cmd("-D")			.cmd("--detailed-stats").description("output detail of statistics")),
-	wcet_stats		(SwitchOption			::Make(*this).cmd("-w")			.cmd("--wcet-stat").description("detailed statistics about WCET"))
+	list			(SwitchOption::Make(*this).cmd("--list")		.cmd("-l").description("list configuration items")),
+	timed			(SwitchOption::Make(*this).cmd("--timed")	.cmd("-t").description("display computation")),
+	display_stats	(SwitchOption::Make(*this).cmd("-S")			.cmd("--display-stats").description("display statistics")),
+	wcet_stats		(SwitchOption::Make(*this).cmd("-w").cmd("--wcet-stat").description("detailed statistics about WCET")),
+	ilp_dump_before	(option::Switch::Make(*this).cmd("--dump-ilp-before").description("dump ILP system before resolution"))
 	{ }
 
 protected:
@@ -195,6 +195,10 @@ protected:
 			cerr << "INFO: using script from " << path << io::endl;
 
 		// launch the script
+		if(ilp_dump)
+			ipet::DUMP_ILP(props) = true;
+		if(ilp_dump_before)
+			ipet::DUMP_ILP_BEFORE(props) = true;
 		if(list)
 			script::ONLY_CONFIG(props) = true;
 		if(timed)
@@ -233,32 +237,6 @@ protected:
 			cerr << "ERROR: no WCET computed (see errors above)." << io::endl;
 		else if(scr->version() == 1)
 			cout << "WCET[" << entry << "] = " << wcet << " cycles\n";
-
-		// ILP dump
-		if(ilp_dump) {
-			ilp::System *sys = ipet::SYSTEM(workspace());
-			if(sys) {
-				auto fmt = ilp::OUTPUT_FORMAT(props);
-				cstring ext;
-				switch(fmt) {
-					case ilp::DEFAULT:
-						fmt = ilp::LP_SOLVE;
-					case ilp::LP_SOLVE:
-					case ilp::CPLEX:
-						ext = ".lp";
-						break;
-					case ilp::MOSEK:
-						ext = ".mps";
-						break;
-				}
-				auto path = entry + ext;
-				OutStream *out = elm::sys::System::createFile(path);
-				sys->dump(fmt, *out);
-				delete out;
-				cerr << io::BLUE << io::BOLD << "INFO: " << io::PLAIN
-					 << " ILP system dumped to \"" << path << "\"." << io::endl;
-			}
-		}
 
 		// ILP display
 		if(ilp_display) {
@@ -308,8 +286,8 @@ private:
 	SwitchOption timed;
 	SwitchOption display_stats;
 	SwitchOption wcet_stats;
+	option::Switch ilp_dump_before;
 	string bin, task;
-
 };
 
 OTAWA_RUN(OWCET);

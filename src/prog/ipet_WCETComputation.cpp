@@ -21,6 +21,7 @@
 
 #include <otawa/etime/features.h>
 #include <otawa/hard/Processor.h>
+#include <otawa/ilp/features.h>
 #include <otawa/ilp.h>
 #include <otawa/ipet/features.h>
 #include <otawa/cfg/features.h>
@@ -39,7 +40,7 @@ p::declare WCETComputation::reg = p::init("otawa::ipet::WCETComputation", Versio
 	.require(OBJECT_FUNCTION_FEATURE)
 	.require(FLOW_FACTS_CONSTRAINTS_FEATURE)
 	.require(FLOW_FACTS_CONFLICT_CONSTRAINTS_FEATURE)//MDM
-
+	.require(TASK_INFO_FEATURE)
 	.provide(WCET_FEATURE)
 	.maker<WCETComputation>();
 
@@ -267,6 +268,9 @@ WCETComputation::WCETComputation(): Processor(reg), system(0), do_display(false)
 void WCETComputation::configure(const PropList& props) {
 	Processor::configure(props);
 	do_display = DO_DISPLAY(props);
+	dump_ilp = DUMP_ILP(props);
+	dump_ilp_before = DUMP_ILP_BEFORE(props);
+	format = DUMP_FORMAT(props);
 }
 
 
@@ -276,6 +280,10 @@ void WCETComputation::processWorkSpace(WorkSpace *ws) {
 	ASSERT(ws);
 	System *system = SYSTEM(ws);
 	ASSERT(system);
+
+	if(dump_ilp_before)
+		dumpILP("ilp-system");
+
 	ot::time wcet = -1;
 	if(system->solve(ws, *this)) {
 		if(logFor(LOG_FILE))
@@ -286,9 +294,12 @@ void WCETComputation::processWorkSpace(WorkSpace *ws) {
 	}
 	else
 		log << "ERROR: " << system->lastErrorMessage() << io::endl;
+
 	WCET(ws) = wcet;
 	if(do_display)
 		cout << "wcet[" << otawa::ENTRY_CFG(ws)->label() << "] = " << wcet << " cycles\n";
+	if(dump_ilp)
+		dumpILP("ilp-system-before");
 }
 
 
@@ -296,7 +307,7 @@ void WCETComputation::processWorkSpace(WorkSpace *ws) {
  */
 void WCETComputation::collectStats(WorkSpace *ws) {
 
-	// total count stats
+	// total count statsentry
 	record(new TotalCountStat(ws));
 
 	// total time stats
@@ -316,6 +327,26 @@ void WCETComputation::collectStats(WorkSpace *ws) {
 void WCETComputation::dump(otawa::WorkSpace *ws, elm::io::Output & out) {
 	System *system = SYSTEM(ws);
 	system->dumpSolution(out);
+}
+
+
+/**
+ * Dump the ILP system.
+ * @param name	File name to save with.
+ */
+void WCETComputation::dumpILP(string name) {
+	auto task = TASK_INFO_FEATURE.get(workspace());
+	auto sys = SYSTEM(workspace());
+	auto path = task->workDirectory() / (name + sys->formatExt(format));
+	try {
+		auto file = path.write();
+		sys->dump(format, *file);
+		delete file;
+		info(_ << "ILP dumped to '" << path << "'");
+	}
+	catch(sys::SystemException& exn) {
+		warn(_ << "cannot open '" << path << "': " << exn.message());
+	}
 }
 
 
@@ -351,5 +382,30 @@ int TimeStat::getStat(BasicBlock *bb) { return TIME(bb); }
  * @li @ref otawa::ipet::WCET (FrameWork)
  */
 p::feature WCET_FEATURE("otawa::ipet::WCET_FEATURE", new Maker<WCETComputation>());
+
+/**
+ * Enable dumping the ILP system before resolution to a file name ENTRY-before.EXT.
+ * Feature: @ref ipet::WCET_FEATURE
+ * @ingroup ipet
+ */
+p::id<bool> DUMP_ILP_BEFORE("otawa::ipet::DUMP_ILP_BEFORE");
+
+
+/**
+ * Enable dumping the ILP system after resolution to a file name ENTRY.EXT.
+ * Feature: @ref ipet::WCET_FEATURE
+ * @ingroup ipet
+ */
+p::id<bool> DUMP_ILP("otawa::ipet::DUMP_ILP");
+
+
+
+/**
+ * Select dump format for ILP system for options @ref DUMP_ILP and
+ * @ref DUMP_FILE_BEFORE.
+ * Feature: @ref ipet::WCET_FEATURE
+ * @ingroup ipet
+ */
+p::id<ilp::format_t> DUMP_FORMAT("otawa::ipet::DUMP_FORMAT", ilp::DEFAULT);
 
 } } // otawa::ipet

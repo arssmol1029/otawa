@@ -639,6 +639,40 @@ bool System::hasDump(format_t fmt) {
 	}
 }
 
+
+/**
+ * Get the default dump format for the system.
+ * Defaut implementation returns @ref LP_SOLVE.
+ * @return	Defauflt dump format.
+ */
+ilp::format_t System::defaultFormat() const {
+	return LP_SOLVE;
+}
+
+
+/**
+ * Get file extension for the provided format.
+ * @param format	Format to look extension for (default @ref DEFAULT).
+ * @return			File extension for the format.
+ */
+cstring System::formatExt(format_t format) const {
+	if(format == DEFAULT)
+		format = defaultFormat();
+	switch(format) {
+	case ilp::LP_SOLVE:
+	case ilp::CPLEX:
+		return ".lp";
+		break;
+	case ilp::MOSEK:
+		return ".mps";
+		break;
+	default:
+		ASSERTP(false, "unknown format: " << format);
+		break;
+	}
+}
+
+
 /**
  * @fn void System::addObject(const Term& t);
  * Add a term to the objective function.

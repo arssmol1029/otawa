@@ -97,10 +97,7 @@ Identifier<ot::time> TIME("otawa::ipet::TIME", -1,
  * (otawa::ilp::Var *) used in ILP resolution.
  * @ingroup ipet
  */
-Identifier<ilp::Var *> VAR("otawa::ipet::VAR", 0,
-	idLabel("variable"),
-	idDesc("variable in ILP system for IPET resolution"),
-	0);
+p::id<ilp::Var *> VAR("otawa::ipet::VAR");
 
 
 /**
@@ -108,10 +105,7 @@ Identifier<ilp::Var *> VAR("otawa::ipet::VAR", 0,
  * in the CFG of the computed function.
  * @ingroup ipet
  */
-Identifier<ot::time> WCET("otawa::ipet::WCET", -1,
-	idLabel("WCET"),
-	idDesc("WCET (in cycles)"),
-	0);
+p::id<ot::time> WCET("otawa::ipet::WCET", -1);
 
 
 /**

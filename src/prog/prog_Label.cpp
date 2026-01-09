@@ -106,7 +106,6 @@ protected:
 							try {
 								Inst *i = ws->process()->findInstAt(sym->address());
 								if(i) {
-									log << "\tcode!" << io::endl;
 									LABEL(i) = sym->name();
 									SYMBOL(i).add(*sym);
 								}

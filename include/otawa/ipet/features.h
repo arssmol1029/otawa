@@ -21,6 +21,7 @@
 #ifndef OTAWA_IPET_FEATURES_H
 #define OTAWA_IPET_FEATURES_H
 
+#include <otawa/ilp/features.h>
 #include <otawa/ipet/ILPSystemGetter.h>
 #include <otawa/prog/WorkSpace.h>
 #include <otawa/prop/Identifier.h>
@@ -55,10 +56,13 @@ extern Identifier<ot::time> TIME_DELTA;
 extern Identifier<int> COUNT;
 
 extern p::feature ASSIGNED_VARS_FEATURE;
-extern Identifier<ilp::Var *> VAR;
+extern p::id<ilp::Var *> VAR;
 
+extern p::id<bool> DUMP_ILP_BEFORE;
+extern p::id<bool> DUMP_ILP;
+extern p::id<ilp::format_t> DUMP_FORMAT;
 extern p::feature WCET_FEATURE;
-extern Identifier<ot::time> WCET;
+extern p::id<ot::time> WCET;
 
 extern p::feature OBJECT_FUNCTION_FEATURE;
 
