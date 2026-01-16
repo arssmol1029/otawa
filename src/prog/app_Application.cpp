@@ -481,31 +481,26 @@ void Application::startTask(const string& entry) {
  * Complete the processing of the current task.
  */
 void Application::completeTask() {
+	bool need_cfg = false;
 
 	// manage stats
-	if(record_stats)
-		stats();
-	else if(view && workspace()->provides(view::BASE_FEATURE)) {
-		workspace()->require(LOOP_INFO_FEATURE);
+	if(record_stats) {
+		workspace()->require(STATS_DUMP_FEATURE, props);
+		need_cfg = true;
+	}
+	if(view && workspace()->provides(view::BASE_FEATURE)) {
 		workspace()->require(view::DUMP_FEATURE, props);
+		need_cfg = true;
+	}
+	if(need_cfg) {
+		workspace()->require(LOOP_INFO_FEATURE, props);
+		workspace()->require(CFG_DUMP_FEATURE, props);
 	}
 
 	// cleanup properties
 	delete props2;
 	props2 = nullptr;
 }
-
-
-/**
- * Generate statistics for the current workspace.
- */
-void Application::stats() {
-	workspace()->require(CFG_DUMP_FEATURE, props);
-	workspace()->require(STATS_DUMP_FEATURE, props);
-	if(workspace()->provides(view::BASE_FEATURE))
-		workspace()->require(view::DUMP_FEATURE, props);
-}
-
 
 
 /**

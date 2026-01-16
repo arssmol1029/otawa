@@ -280,6 +280,7 @@ public:
 	void fix(SynthBlock *v, CFGMaker *g);
 	void fix(SynthBlock *v, CFG *g);
 	inline bool hasUnknown() const { return cfg->unknown(); }
+	t::uint callCount() const;
 private:
 	CFG *cfg;
 	bool _fix;

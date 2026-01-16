@@ -73,7 +73,6 @@ protected:
 	void error(string msg);
 	void warn(string msg);
 	void info(string msg);
-	void stats();
 	void startTask(const string& entry);
 	void completeTask();
 

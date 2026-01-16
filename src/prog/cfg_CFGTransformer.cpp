@@ -238,6 +238,7 @@ void CFGTransformer::transform(CFG *g, CFGMaker& m) {
 /**
  * Transform a block of the old CFG to a block of
  * the new CFG and record matching between them.
+ * Notice that returning a null pointer remove the block the CFG.
  * @param b		Old CFG block.
  * @return		New CFG block.
  */
@@ -328,10 +329,15 @@ void CFGTransformer::processWorkSpace(WorkSpace *ws) {
  */
 void CFGTransformer::cleanup(WorkSpace *ws) {
 	auto coll = new CFGCollection();
-	for(FragTable<CFGMaker *>::Iter m(makers); m(); m++) {
-		CFG *cfg = m->build();
-		coll->add(cfg);
-		delete *m;
+	bool first = true;
+	//for(FragTable<CFGMaker *>::Iter m(makers); m(); m++) {
+	for(auto *maker: makers) {
+		if(first || maker->callCount()) {
+			CFG *cfg = maker->build();
+			coll->add(cfg);
+		}
+		first = false;
+		delete maker;
 	}
 	setCollection(coll);
 }

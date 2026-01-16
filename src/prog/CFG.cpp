@@ -926,6 +926,15 @@ CFG *CFGMaker::build(void) {
 }
 
 /**
+ * Count the number of callers of this CFG.
+ * @return	Count of callers of this CFG.
+ */
+t::uint CFGMaker::callCount() const {
+	return cfg->callCount();
+}
+
+
+/**
  * @fn void CFGMaker::add(Block *v);
  * Add a basic block to the CFG. If it is the first,
  * it is considered as the entry point of the CFG.
