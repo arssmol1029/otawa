@@ -1245,4 +1245,70 @@ p::declare GlobalStatsProvider::reg =
 p::interfaced_feature<GlobStatsInterface> GLOBAL_STAT_FEATURE("otawa::GLOBAL_STAT_FEATURE",
 	p::make<GlobalStatsProvider>());
 
+
+/**
+ * @class Result
+ * Implements the access to a result that may be displayed to the user.
+ * @ingroup proc
+ */
+
+///
+Result::~Result() {}
+
+/**
+ * Test if the calculation failed or not.
+ * Default implementation returns false.
+ * @return	True if failed, false else.
+ */
+bool Result::failed() {
+	return false;
+}
+
+/**
+ * Print the result.
+ * @param out	Output stream (default cout).
+ */
+void Result::print(io::Output& out) {
+	if(failed())
+		out << io::RED << io::BOLD <<  label() << " = " << io::PLAIN
+			<< "failed!" << io::endl;
+	else
+		out << io::BRIGHT_GREEN << io::BOLD << label() << " = " << io::PLAIN
+			<< format(result()) << io::endl;
+}
+
+/**
+ * @fn string Result::label();
+ * Get the label of the result.
+ * @return	Human readable label.
+ */
+
+/**
+ * @fn t::int64 Result::result();
+ * Get the resultr as an integer.
+ * @return	Result of the analysis.
+ */
+
+/**
+ * @fn string Result::unit();
+ * Get the unit of the result.
+ * @return	Unit.
+ */
+
+/**
+ * Format the result.
+ * @param result	Result to format.
+ * @retrurn	Formatted result.
+ */
+string Result::format(t::int64 result) {
+	return _ << dec(result) << " " << unit();
+}
+
+/**
+ * Feature providing a @ref Result interface for displaying result of the
+ * interface.
+ * @ingroup proc
+ */
+p::interfaced_feature<Result> RESULT_FEATURE("otawa::RESULT_FEATURE", p::make<NoProcessor>());
+
 } // otawa

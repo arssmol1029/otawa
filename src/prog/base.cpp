@@ -4,7 +4,7 @@
  *
  *	This file is part of OTAWA
  *	Copyright (c) 2003-07, IRIT UPS.
- * 
+ *
  *	OTAWA is free software; you can redistribute it and/or modify
  *	it under the terms of the GNU General Public License as published by
  *	the Free Software Foundation; either version 2 of the License, or
@@ -16,7 +16,7 @@
  *	GNU General Public License for more details.
  *
  *	You should have received a copy of the GNU General Public License
- *	along with OTAWA; if not, write to the Free Software 
+ *	along with OTAWA; if not, write to the Free Software
  *	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
@@ -30,7 +30,7 @@ namespace otawa {
  * @class Exception
  * Base class of Otawa exceptions.
  */
- 
+
 /**
  * Build an empty exception.
  */
@@ -70,11 +70,11 @@ Exception::Exception(string message, elm::Exception& exn)
  * the address is split in two component:
  * @li a page component,
  * @li an offset component from the page.
- * 
+ *
  * The page component may be used to represent different, non overlapping
  * address spaces. For example, a Harvard architecture for example: page 0 may
  * be used to store code and page 1 to store data.
- * 
+ *
  * It is bad idea to use the page to
  * represent segemented memory as in the paged mode of the x86 architecture.
  * The rule is that each item must have a unique address in order to perform
@@ -82,7 +82,7 @@ Exception::Exception(string message, elm::Exception& exn)
  * banking memory that assign different code banks in memory from 0x8000 to
  * 0xC000 is better handled by assigning to each an absolute address above
  * the maximal address computed by: 0x10000 + bank_number * 0x4000.
- * 
+ *
  * Finally, notice that the page 0xffffffff is reserved to represent the
  * null address.
  */
@@ -396,6 +396,34 @@ io::Output& operator<<(io::Output& out, const MemArea& a) {
 		out << a.address() << ":" << a.topAddress();
 	return out;
 }
+
+/**
+ * @class dec
+ * Format a decimal value by separating thounds, millions, etc.
+ * @ingroup format
+ */
+
+///
+io::Output& operator<<(io::Output& out, const dec& dec) {
+	string text = _ << dec._value;
+	if(text[0] == '-') {
+		out << '-';
+		text = text.substring(1);
+	}
+	int pos = text.length() % 3;
+	if(pos == 0)
+		pos = 3;
+	out << text.substring(0, pos);
+	for(; pos < text.length(); pos += 3)
+		out << ',' << text.substring(pos, 3);
+	return out;
+}
+
+/**
+ * Provides good format to display percent.
+ * @ingroup format
+ */
+io::FloatFormat percent = io::FloatFormat().width(6, 2).right();
 
 }	// otawa
 

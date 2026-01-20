@@ -42,6 +42,7 @@ p::declare WCETComputation::reg = p::init("otawa::ipet::WCETComputation", Versio
 	.require(FLOW_FACTS_CONFLICT_CONSTRAINTS_FEATURE)//MDM
 	.require(TASK_INFO_FEATURE)
 	.provide(WCET_FEATURE)
+	.provide(RESULT_FEATURE)
 	.maker<WCETComputation>();
 
 
@@ -274,6 +275,32 @@ void WCETComputation::configure(const PropList& props) {
 }
 
 
+void *WCETComputation::interfaceFor(const AbstractFeature &feature) {
+	if(&feature == &RESULT_FEATURE)
+		return static_cast<Result *>(this);
+	else
+		return nullptr;
+}
+
+///
+bool WCETComputation::failed() {
+	return _wcet == -1;
+}
+
+///
+string WCETComputation::label() {
+	return "WCET";
+}
+
+t::int64 WCETComputation::result() {
+	return _wcet;
+}
+
+string WCETComputation::unit() {
+	return "cycles";
+}
+
+
 /**
  */
 void WCETComputation::processWorkSpace(WorkSpace *ws) {
@@ -284,20 +311,19 @@ void WCETComputation::processWorkSpace(WorkSpace *ws) {
 	if(dump_ilp_before)
 		dumpILP("ilp-system");
 
-	ot::time wcet = -1;
 	if(system->solve(ws, *this)) {
 		if(logFor(LOG_FILE))
 			log << "\tobjective function = " << system->value() << io::endl;
-		wcet = ot::time(system->value());
+		_wcet = ot::time(system->value());
 		if(logFor(LOG_FILE))
-			log << "\tWCET = " << wcet << io::endl;
+			log << "\tWCET = " << _wcet << io::endl;
 	}
 	else
 		log << "ERROR: " << system->lastErrorMessage() << io::endl;
 
-	WCET(ws) = wcet;
+	WCET(ws) = _wcet;
 	if(do_display)
-		cout << "wcet[" << otawa::ENTRY_CFG(ws)->label() << "] = " << wcet << " cycles\n";
+		cout << "wcet[" << otawa::ENTRY_CFG(ws)->label() << "] = " << _wcet << " cycles\n";
 	if(dump_ilp)
 		dumpILP("ilp-system-before");
 }

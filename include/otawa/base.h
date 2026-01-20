@@ -176,6 +176,16 @@ public:
 	Exception(string message, elm::Exception& exn);
 };
 
+class dec {
+public:
+	inline dec(t::int64 value): _value(value) {}
+	friend io::Output& operator<<(io::Output& out, const dec& dec);
+private:
+	t::int64 _value;
+};
+
+extern io::FloatFormat percent;
+
 } // otawa
 
 // Useful ELM predefinitions

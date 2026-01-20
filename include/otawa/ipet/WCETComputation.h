@@ -23,18 +23,25 @@
 #define OTAWA_IPET_WCET_COMPUTATION_H
 
 #include <otawa/proc/CFGProcessor.h>
+#include <otawa/proc/features.h>
 #include <otawa/ipet/features.h>
 
 namespace otawa { namespace ipet {
 
 // WCETComputation class
-class WCETComputation: public Processor {
+class WCETComputation: public Processor, public Result {
 public:
 	WCETComputation(void);
 	static p::declare reg;
 	static p::id<bool> DO_DISPLAY;
 
 	void configure(const PropList& props = PropList::EMPTY) override;
+	void *interfaceFor(const AbstractFeature &feature) override;
+
+	bool failed() override;
+	string label() override;
+	t::int64 result() override;
+	string unit() override;
 
 protected:
 	void processWorkSpace(WorkSpace *ws) override;
@@ -46,6 +53,7 @@ private:
 	ilp::System *system;
 	bool do_display, dump_ilp, dump_ilp_before;
 	ilp::format_t format;
+	ot::time _wcet = 0;
 };
 
 } } // otawa::ipet

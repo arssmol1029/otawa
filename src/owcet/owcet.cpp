@@ -134,7 +134,7 @@ class OWCET: public Application {
 public:
 	OWCET(void): Application(
 		"owcet",
-		Version(1, 2, 0),
+		Version(1, 3, 0),
 		"Compute the WCET of task using a processor script (.osx)."
 		"H. Cassé <casse@irit.fr>",
 		"Copyright (c) IRIT - UPS <casse@irit.fr>"
@@ -232,11 +232,22 @@ protected:
 		}
 
 		// display the result
-		ot::time wcet = ipet::WCET(workspace());
-		if(wcet == -1)
-			cerr << "ERROR: no WCET computed (see errors above)." << io::endl;
-		else if(scr->version() == 1)
-			cout << "WCET[" << entry << "] = " << wcet << " cycles\n";
+		bool success;
+		if(workspace()->provides(RESULT_FEATURE)) {
+			auto result = RESULT_FEATURE.get(workspace());
+			result->print();
+			success = !result->failed();
+		}
+
+		// else the old WCET information (deprecated)
+		else {
+			ot::time wcet = ipet::WCET(workspace());
+			if(wcet == -1)
+				cerr << "ERROR: no WCET computed (see errors above)." << io::endl;
+			else if(scr->version() == 1)
+				cout << "WCET[" << entry << "] = " << wcet << " cycles\n";
+			success = wcet != -1;
+		}
 
 		// ILP display
 		if(ilp_display) {
@@ -248,7 +259,7 @@ protected:
 		}
 
 		// display statistics
-		if(wcet >= 0 && display_stats) {
+		if(success && display_stats) {
 			bool found = false;
 
 			// traverse all stats
@@ -273,7 +284,7 @@ protected:
 		}
 
 		// display detailed statistics about WCET
-		if(wcet >= 0 && wcet_stats) {
+		if(success && wcet_stats) {
 			workspace()->run<BBRatioDisplayer>(props);
 		}
 	}

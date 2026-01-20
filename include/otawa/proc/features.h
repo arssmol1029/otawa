@@ -38,6 +38,19 @@ extern p::id<bool> GLOBAL_STATS;
 extern p::id<string> GLOBAL_STATS_FOR;
 extern p::id<string> GLOBAL_STATS_TO;
 
+class Result {
+public:
+	virtual ~Result();
+	virtual bool failed();
+	virtual void print(io::Output& out = cout);
+	virtual string label() = 0;
+	virtual t::int64 result() = 0;
+	virtual string unit() = 0;
+	virtual string format(t::int64 result);
+};
+
+extern p::interfaced_feature<Result> RESULT_FEATURE;
+
 }	// otawa
 
 #endif	/* OTAWA_PROC_FEATURES_H */
