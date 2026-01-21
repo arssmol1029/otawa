@@ -304,7 +304,7 @@ CString Manager::copyright = "Copyright (c) 2016, University of Toulouse";
  */
 Loader *Manager::findFileLoader(const elm::sys::Path& path) {
 	Output log(io::err);
-	
+
 	// get the machine
 	int mach;
 	try {
@@ -314,9 +314,9 @@ Loader *Manager::findFileLoader(const elm::sys::Path& path) {
 	}
 	catch(gel::Exception& e) {
 		resetVerbosity();
-		throw LoadException(e.message());		
+		throw LoadException(e.message());
 	}
-	
+
 	// look for the plug-in
 	string name = _ << "elf_" << mach;
 	if(isVerbose()) {
@@ -377,7 +377,7 @@ WorkSpace *Manager::loadBin(
 		}
 		catch(gel::Exception& e) {
 			resetVerbosity();
-			throw LoadException(e.message());			
+			throw LoadException(e.message());
 		}
 		string name = _ << "elf_" << mach;
 		if(isVerbose()) {
@@ -561,6 +561,9 @@ ilp::System *Manager::newILPSystem(string name, bool max) {
 /**
  * This property, passed to the load configuration, gives the name of the
  * entry function of the current task.
+ *
+ * Configuration: @ref TASK_INFO_FEATURE
+ *
  * @ingroup prog
  */
 p::id<string> TASK_ENTRY("otawa::TASK_ENTRY", "main");
@@ -569,9 +572,23 @@ p::id<string> TASK_ENTRY("otawa::TASK_ENTRY", "main");
 /**
  * This property, passed to the load configuration, select the task entry
  * by its address.
+ *
+ * Configuration: @ref TASK_INFO_FEATURE
+ *
  * @ingroup prog
  */
 p::id<Address> TASK_ADDRESS("otawa::TASK_ADDRESS", Address::null);
+
+
+/**
+ * Provides a name for the current task, that may be different from the
+ * @ref TASK_ENTRY.
+ *
+ * Configuration: @ref TASK_INFO_FEATURE
+ *
+ * @ingroup prog
+ */
+p::id<string> TASK_NAME("otawa::TASK_NAME");
 
 
 /**

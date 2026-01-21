@@ -33,12 +33,12 @@ public:
 	CFGDumper(p::declare& r = reg): Processor(r) {}
 
 protected:
-	
+
 	void configure(const PropList& props) override {
 		Processor::configure(props);
-		path = CFG_DUMP_PATH(props); 
+		path = CFG_DUMP_PATH(props);
 	}
-	
+
 	void processWorkSpace(WorkSpace *ws) override {
 		bool loop_ok = ws->provides(LOOP_INFO_FEATURE);
 
@@ -47,23 +47,23 @@ protected:
 		if(path.isEmpty())
 			path = TASK_INFO_FEATURE.get(ws)->workDirectory();
 		path = path / "cfg.csv";
-		
+
 		try {
 			// open the file
 			auto stream = path.write();
 			io::Output out(*stream);
-			
+
 			// dump definitions
 			out << "#Task: " << TASK_INFO_FEATURE.get(ws)->entryName() << io::endl;
 			out << "#Exec: " << ws->process()->program()->name() << io::endl;
-			
+
 			// dump the CFGs
 			for(auto g: *COLLECTED_CFG_FEATURE.get(ws)) {
 				out << "G\t" << g->name()
 					<< '\t' << g->address()
 					<< '\t' << *CONTEXT(g) << io::endl;
 				for(auto v: g->vertices()) {
-					
+
 					// dump blocks;
 					if(v->isBasic()) {
 						auto bb = v->toBasic();
@@ -88,7 +88,7 @@ protected:
 							out << 'P' << io::endl;
 					}
 				}
-				
+
 				// dump edges
 				for(auto v: g->vertices())
 					for(auto e: v->outEdges()) {
@@ -114,13 +114,15 @@ protected:
 						out << io::endl;
 					}
 			}
-			
+
 			// close the file
 			delete stream;
 		}
 		catch(sys::SystemException& e) {
 			throw ProcessorException(*this, _ << "cannot create " << path << ": " << e.message());
 		}
+
+		info(_ << "CFG dumped to \"" << path << '"');
 	}
 
 private:
@@ -136,14 +138,14 @@ p::declare CFGDumper::reg
 	.provide(CFG_DUMP_FEATURE)
 	.make<CFGDumper>();
 
-	
+
 /**
  * Configuration property to select where to dump the CFG representation;
  * If not defined, the task working directory is used.
- * 
+ *
  * Features:
  * * @ref CFG_DUMP_FEATURE
- * 
+ *
  * @ingroup cfg
  */
 p::id<Path> CFG_DUMP_PATH("otawa::CFG_DUMP_PATH");
@@ -151,12 +153,12 @@ p::id<Path> CFG_DUMP_PATH("otawa::CFG_DUMP_PATH");
 
 /**
  * Feature ensuring that the CFG representation has been dumped.
- * 
+ *
  * Configuration:
  * * @ref CFG_DUMP_PATH
- * 
+ *
  * @ingroup cfg
  */
 p::feature CFG_DUMP_FEATURE("otawa::CFG_DUMP_FEATURE", p::make<CFGDumper>());
-	
+
 } // orawa

@@ -28,7 +28,7 @@
 namespace otawa {
 
 class Inst;
-	
+
 namespace hard { class Register; }
 
 // delayed_t type
@@ -141,6 +141,7 @@ public:
 
 extern p::id<string> TASK_ENTRY;
 extern p::id<Address> TASK_ADDRESS;
+extern p::id<string> TASK_NAME;
 extern p::interfaced_feature<TaskInfo> TASK_INFO_FEATURE;
 
 } // otawa

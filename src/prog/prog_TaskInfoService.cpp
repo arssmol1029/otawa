@@ -77,7 +77,8 @@ public:
 
 		// if needed, compute the working directory name
 		if(work_dir.isEmpty()) {
-			task_name = LABEL_FEATURE.get(workspace())->labelFor(entry_inst);
+			if(!task_name)
+				task_name = LABEL_FEATURE.get(workspace())->labelFor(entry_inst);
 			Path p = workspace()->process()->program()->name();
 			auto pn = p.withoutExt().namePart();
 			auto pd = p.dirPart();
@@ -114,6 +115,7 @@ protected:
 		Processor::configure(props);
 		entry_addr = TASK_ADDRESS(props);
 		entry_name = TASK_ENTRY(props);
+		task_name = TASK_NAME(props);
 	}
 
 	void processWorkSpace(WorkSpace *ws) override {
@@ -141,6 +143,10 @@ protected:
 			if(logFor(LOG_CFG))
 				log << "\tentry at " << entry_addr << io::endl;
 		}
+
+		// fix task name if needed
+		if(!task_name)
+			task_name = entry_name;
 	}
 
 private:

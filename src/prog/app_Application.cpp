@@ -290,6 +290,7 @@ Application::Application(const Make& make):
 	global_stats_for(option::ListOption<string>::Make(this).minor().cmd("--global-stats-for").arg("PROCESSOR_NAME").help("generate global stats for the processor.")),
 	global_stats_to(option::Value<string>::Make(this).minor().cmd("--global-stats-to").arg("PATH").help("generate global stats to this file")),
 	post_cond(option::Switch::Make(*this).minor().cmd("--postcond").help("enable postcondition checking")),
+	task_name(option::Value<string>::Make(*this).cmd("--task").help("select a task name different from the entry name")),
 	log_level(*this),
 	props2(0),
 	ws(0)
@@ -362,6 +363,10 @@ void Application::run() {
 			GLOBAL_STATS_TO(props) = global_stats_to;
 		for(auto name: global_stats_for)
 			GLOBAL_STATS_FOR(props).add(name);
+
+		// process task name
+		if(task_name)
+			TASK_NAME(props) = task_name;
 
 		// process the sets
 		bool failed = false;
