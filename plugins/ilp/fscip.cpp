@@ -250,6 +250,108 @@ namespace otawa
 			virtual ilp::Var *newVar(const string &name) { return newVar(ilp::Var::INT, name); }
 			virtual ilp::Var *newVar(ilp::Var::type_t type, const string &name) { return new LocalVar(type, name); }
 
+			void writeSolverLP(io::Output &out)
+			{
+				out << "\\* ILP problem for fscip *\\" << io::endl;
+				out << (ofun->comparator() >= 0 ? "Maximize" : "Minimize") << io::endl;
+				out << " obj:";
+				bool any = true;
+				for (ilp::Constraint::TermIterator t(ofun); t(); t++)
+				{
+					double coef = (*t).snd;
+					if (coef == 0)
+						continue;
+					Var *var = getVar((*t).fst);
+					out << " " << (coef >= 0 ? "+" : "-") << " " << fabs(coef) << " " << var->makeVarName();
+					any = false;
+				}
+				if (any)
+					out << " 0";
+				out << io::endl
+					<< io::endl;
+
+				out << "Subject To" << io::endl;
+				int cidx = 0;
+				for (auto cons : conss)
+				{
+					out << " c" << cidx++ << ":";
+					bool any = false;
+					for (ilp::Constraint::TermIterator t(cons); t(); t++)
+					{
+						double coef = (*t).snd;
+						if (coef == 0)
+							continue;
+						Var *var = getVar((*t).fst);
+						out << " " << (coef >= 0 ? "+" : "-") << " " << fabs(coef) << " " << var->makeVarName();
+						any = true;
+					}
+					if (!any)
+						out << " 0";
+
+					Constraint::comparator_t comp = cons->comparator();
+					double rhs = cons->constant();
+					const char *op = "=";
+					switch (comp)
+					{
+					case Constraint::LT:
+						op = "<=";
+						rhs -= 1;
+						break;
+					case Constraint::LE:
+						op = "<=";
+						break;
+					case Constraint::EQ:
+						op = "=";
+						break;
+					case Constraint::GE:
+						op = ">=";
+						break;
+					case Constraint::GT:
+						op = ">=";
+						rhs += 1;
+						break;
+					default:
+						break;
+					}
+					out << " " << op << " " << rhs << io::endl;
+				}
+				out << io::endl;
+
+				out << "Bounds" << io::endl;
+				for (auto v : vars)
+					out << " 0 <= " << v->makeVarName() << io::endl;
+				out << io::endl;
+
+				bool has_gen = false, has_bin = false;
+				for (auto v : vars)
+				{
+					if (v->variable()->type() == ilp::Var::INT)
+						has_gen = true;
+					else if (v->variable()->type() == ilp::Var::BIN)
+						has_bin = true;
+				}
+
+				if (has_gen)
+				{
+					out << "General" << io::endl;
+					for (auto v : vars)
+						if (v->variable()->type() == ilp::Var::INT)
+							out << " " << v->makeVarName() << io::endl;
+					out << io::endl;
+				}
+
+				if (has_bin)
+				{
+					out << "Binary" << io::endl;
+					for (auto v : vars)
+						if (v->variable()->type() == ilp::Var::BIN)
+							out << " " << v->makeVarName() << io::endl;
+					out << io::endl;
+				}
+
+				out << "End" << io::endl;
+			}
+
 			virtual bool solve(WorkSpace *, otawa::Monitor &)
 			{
 				last_error = "solver execution is not implemented";
