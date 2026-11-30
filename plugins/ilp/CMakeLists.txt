@@ -17,7 +17,7 @@ if(NOT OTAWA_CONFIG_RESULT STREQUAL "0" OR NOT EXISTS "${OTAWA_CMAKE}")
 endif()
 include("${OTAWA_CMAKE}")
 
-foreach(solver IN ITEMS scip fscip)
+foreach(solver IN ITEMS scip fscip highs)
   OTAWA_PLUGIN("${solver}" "ilp" "${solver}.cpp")
   target_compile_options("${solver}" PRIVATE -Wall)
 endforeach()
