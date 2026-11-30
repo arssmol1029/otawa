@@ -352,10 +352,157 @@ namespace otawa
 				out << "End" << io::endl;
 			}
 
-			virtual bool solve(WorkSpace *, otawa::Monitor &)
+			virtual bool solve(WorkSpace *ws, otawa::Monitor &mon)
 			{
-				last_error = "solver execution is not implemented";
-				return false;
+				last_error = "";
+
+				std::string workdir;
+				if (::mkdir("./highs", 0755) != 0 && errno != EEXIST)
+				{
+					last_error = _ << "cannot create ./highs: errno=" << errno;
+					return false;
+				}
+				char tmpl[] = "./highs/otawa_highsXXXXXX";
+				char *d = ::mkdtemp(tmpl);
+				if (!d)
+				{
+					last_error = _ << "cannot create temp dir: errno=" << errno;
+					return false;
+				}
+				workdir = d;
+
+				const std::string lp_path = workdir + "/problem.lp";
+				const std::string options_path = workdir + "/highs.options";
+				const std::string sol_path = workdir + "/solution.sol";
+				const std::string log_path = workdir + "/highs.log";
+
+				// Request a raw HiGHS solution file.
+				{
+					io::FileOutput fos(options_path.c_str());
+					io::Output out(fos);
+					out << "write_solution_to_file = true" << io::endl;
+					out << "solution_file = " << sol_path.c_str() << io::endl;
+					out << "write_solution_style = 0" << io::endl;
+				}
+
+				{
+					io::FileOutput fos(lp_path.c_str());
+					io::Output out(fos);
+					writeSolverLP(out);
+				}
+
+				const std::string cmd =
+					"highs --model_file " + quote_arg(lp_path) +
+					" --options_file " + quote_arg(options_path) +
+					" > " + quote_arg(log_path) + " 2>&1";
+
+
+				int rc = std::system(cmd.c_str());
+
+				if (ws && ws->isCancelled())
+				{
+					last_error = "cancelled";
+					return false;
+				}
+
+				HashMap<string, Var *> name2var;
+				for (auto var : vars)
+				{
+					name2var.put(var->makeVarName(), var);
+					var->setValue(0);
+				}
+
+				FILE *sf = std::fopen(sol_path.c_str(), "r");
+				if (!sf)
+				{
+					std::string tail = slurp_last_lines(log_path, 40);
+					last_error = _ << "HiGHS did not produce solution file: " << sol_path.c_str() << "\n"
+								   << tail.c_str();
+					return false;
+				}
+
+				double obj = 0;
+				bool have_obj = false;
+				int parsed_vars = 0;
+				char line[8192];
+				while (std::fgets(line, (int)sizeof(line), sf))
+				{
+					char *p = std::strstr(line, "objective value:");
+					if (!p)
+						p = std::strstr(line, "Objective value:");
+					if (p)
+					{
+						p = std::strchr(p, ':');
+						if (!p)
+							continue;
+						p++;
+						char *end = nullptr;
+						double v = std::strtod(p, &end);
+						if (end && end != p)
+						{
+							obj = v;
+							have_obj = true;
+						}
+						continue;
+					}
+
+					const char *s = line;
+					while (*s == ' ' || *s == '\t')
+						s++;
+					if (std::strncmp(s, "Objective", 9) == 0 || std::strncmp(s, "objective", 9) == 0)
+					{
+						const char *p = s + 9;
+						while (*p && !((*p >= '0' && *p <= '9') || *p == '-' || *p == '+' || *p == '.'))
+							p++;
+						char *end = nullptr;
+						double objective = std::strtod(p, &end);
+						if (end && end != p)
+						{
+							obj = objective;
+							have_obj = true;
+						}
+						continue;
+					}
+					if (*s == 0 || *s == '\n' || *s == '\r' || *s == '[' || *s == '#')
+						continue;
+					char name[256];
+					double v = 0;
+					if (std::sscanf(s, "%255s %lf", name, &v) != 2)
+						continue;
+					Var *pv = name2var.get(string(name), (Var *)0);
+					if (pv)
+					{
+						pv->setValue(v);
+						parsed_vars++;
+					}
+				}
+				std::fclose(sf);
+
+				if (!have_obj && parsed_vars == 0 && cols > 0)
+				{
+					std::string tail = slurp_last_lines(log_path, 40);
+					last_error = _ << "cannot parse HiGHS solution: " << sol_path.c_str() << "\n"
+								   << tail.c_str();
+					return false;
+				}
+
+				obj = 0;
+				for (ilp::Constraint::TermIterator t(ofun); t(); t++)
+				{
+					Var *var = getVar((*t).fst);
+					obj += (*t).snd * var->value();
+				}
+				val = rint(obj);
+
+				if (rc != 0 && !have_obj)
+				{
+					std::string tail = slurp_last_lines(log_path, 40);
+					last_error = _ << "HiGHS exited with status " << rc << "\n"
+								   << tail.c_str();
+					return false;
+				}
+
+				return true;
 			}
 
 			virtual string lastErrorMessage(void)
