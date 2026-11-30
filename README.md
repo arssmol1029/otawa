@@ -33,6 +33,10 @@ $ make install
 
 Basically, **OTAWA** tries to install in your standard file system. To specify a directory, add option `--CMAKE_INSTALL_PREFIX=`_PATH_ to select a specific installation path.
 
+## ILP solver plugins
+
+See [SCIP, FSCIP and HiGHS](plugins/ilp/README.md) for build and usage instructions.
+
 ## Developer manual
 
 For help in order to develop an extension for OTAWA, refer to [http://www.otawa.fr/doc/dev/dev.html](the developer manual).
