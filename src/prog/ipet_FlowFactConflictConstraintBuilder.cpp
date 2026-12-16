@@ -401,8 +401,12 @@ bool FlowFactConflictConstraintBuilder::nextBB(   Block * bb,  int lg1, /*genstr
 				else {   
 					if ( !seen.contains(edge->sink())){	 		 
 						if (   EdgeListOfConstraint.isFound (edge->sink(), idConflict))  {  
-							res = res||getNext(	edge->sink(), true, listOfNextEdge, level, seen);
-							return false; //edge of the constraint after the searched one	
+							// A block in this conflict may only carry a later level.
+							// Keep looking at sibling edges when this level is absent.
+							res = res || getNext(edge->sink(), true, listOfNextEdge, level, seen);
+							if (!res)
+								continue;
+							return false; // The match is recorded in listOfNextEdge.
 						} 
 						else {  // we call on next bloc of the bb but not on itself
 							if (edge->target() != bb)  {  
